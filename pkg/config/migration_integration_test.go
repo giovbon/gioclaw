@@ -181,9 +181,6 @@ func TestMigration_Integration_LegacyConfigWithWorkspace(t *testing.T) {
 	if cfg.Gateway.Port != 8080 {
 		t.Errorf("Gateway.Port = %d, want %d", cfg.Gateway.Port, 8080)
 	}
-	if !cfg.Devices.Enabled {
-		t.Error("Devices.Enabled should be true")
-	}
 }
 
 // TestMigration_Integration_PreservesAllAgentsFields tests that ALL Agents fields are preserved
@@ -316,73 +313,6 @@ func TestMigration_Integration_PreservesAllAgentsFields(t *testing.T) {
 }
 
 // TestMigration_Integration_ChannelsConfigMigrated tests channel config migration
-func TestMigration_Integration_ChannelsConfigMigrated(t *testing.T) {
-	tmpDir := t.TempDir()
-	configPath := filepath.Join(tmpDir, "config.json")
-
-	// Legacy config with old channel field formats
-	legacyConfig := `{
-		"agents": {
-			"defaults": {}
-		},
-		"channels": {
-			"discord": {
-				"enabled": true,
-				"token": "discord-token",
-				"mention_only": true
-			},
-			"onebot": {
-				"enabled": true,
-				"ws_url": "ws://127.0.0.1:3001",
-				"group_trigger_prefix": ["/", "!"]
-			}
-		},
-		"gateway": {
-			"host": "127.0.0.1",
-			"port": 18790
-		},
-		"tools": {
-			"web": {"enabled": true}
-		},
-		"heartbeat": {
-			"enabled": true,
-			"interval": 30
-		},
-		"devices": {
-			"enabled": false
-		}
-	}`
-
-	if err := os.WriteFile(configPath, []byte(legacyConfig), 0o600); err != nil {
-		t.Fatalf("Failed to write legacy config: %v", err)
-	}
-
-	cfg, err := LoadConfig(configPath)
-	if err != nil {
-		t.Fatalf("LoadConfig failed: %v", err)
-	}
-
-	// Discord: mention_only should be migrated to group_trigger.mention_only
-	discordBC := cfg.Channels.Get("discord")
-	if !discordBC.GroupTrigger.MentionOnly {
-		t.Error("Discord.GroupTrigger.MentionOnly should be true after migration")
-	}
-
-	// OneBot: group_trigger_prefix should be migrated to group_trigger.prefixes
-	oneBotBC := cfg.Channels.Get("onebot")
-	if len(oneBotBC.GroupTrigger.Prefixes) != 2 {
-		t.Errorf("len(OneBot.GroupTrigger.Prefixes) = %d, want 2", len(oneBotBC.GroupTrigger.Prefixes))
-	} else {
-		if oneBotBC.GroupTrigger.Prefixes[0] != "/" {
-			t.Errorf("Prefixes[0] = %q, want %q", oneBotBC.GroupTrigger.Prefixes[0], "/")
-		}
-		if oneBotBC.GroupTrigger.Prefixes[1] != "!" {
-			t.Errorf("Prefixes[1] = %q, want %q", oneBotBC.GroupTrigger.Prefixes[1], "!")
-		}
-	}
-}
-
-// TestMigration_Integration_RoundTrip_SerializeAndLoad tests that migrated config can be saved and reloaded
 func TestMigration_Integration_RoundTrip_SerializeAndLoad(t *testing.T) {
 	tmpDir := t.TempDir()
 	configPath := filepath.Join(tmpDir, "config.json")
@@ -629,8 +559,6 @@ func TestMigration_PreservesExistingSecurityConfig(t *testing.T) {
 channels:
   telegram:
     token: existing-telegram-token-from-env
-  discord:
-    token: existing-discord-token-from-env
 web:
   brave:
     api_keys:
@@ -669,18 +597,6 @@ web:
 			tgCfg1.Token.String(), "existing-telegram-token-from-env")
 	}
 
-	// Discord token should be preserved (even though legacy config didn't have it)
-	var dcCfg1 *DiscordSettings
-	if bc := cfg.Channels.Get("discord"); bc != nil {
-		if decoded, e := bc.GetDecoded(); e == nil && decoded != nil {
-			dcCfg1 = decoded.(*DiscordSettings)
-		}
-	}
-	if dcCfg1.Token.String() != "existing-discord-token-from-env" {
-		t.Errorf("Discord token was overwritten: got %q, want %q",
-			dcCfg1.Token.String(), "existing-discord-token-from-env")
-	}
-
 	// Model API key should be preserved
 	t.Logf("model_list: %#v", cfg.ModelList[0])
 	if cfg.ModelList[0].APIKey() != "sk-existing-key-from-env" {
@@ -713,15 +629,6 @@ web:
 		t.Error("Telegram token not preserved in .security.yml file")
 	}
 
-	var dcCfgSec *DiscordSettings
-	if bc := reloadedSec.Channels.Get("discord"); bc != nil {
-		if decoded, err := bc.GetDecoded(); err == nil && decoded != nil {
-			dcCfgSec = decoded.(*DiscordSettings)
-		}
-	}
-	if dcCfgSec.Token.String() != "existing-discord-token-from-env" {
-		t.Error("Discord token not preserved in .security.yml file")
-	}
 }
 
 // ---------------------------------------------------------------------------
@@ -918,8 +825,8 @@ func TestLoadConfig_V1ToV2Migration(t *testing.T) {
 			}
 		],
 		"channels": {
-			"discord": {
-				"mention_only": true
+			"telegram": {
+				"enabled": true
 			}
 		},
 		"gateway": {"host": "127.0.0.1", "port": 18790}
@@ -955,12 +862,6 @@ func TestLoadConfig_V1ToV2Migration(t *testing.T) {
 	}
 	if !local.Enabled {
 		t.Error("local-model should be enabled after migration")
-	}
-
-	// Discord channel config should be migrated
-	dcMigBC := cfg.Channels.Get("discord")
-	if !dcMigBC.GroupTrigger.MentionOnly {
-		t.Error("Discord mention_only should be migrated to group_trigger.mention_only")
 	}
 
 	// Verify backup was created with date suffix

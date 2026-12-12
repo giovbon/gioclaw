@@ -134,12 +134,12 @@ func TestDetectTranscriber(t *testing.T) {
 		{
 			name: "voice model name with non openai compatible protocol does not select audio model transcriber",
 			cfg: &config.Config{
-				Voice: config.VoiceConfig{ModelName: "voice-anthropic"},
+				Voice: config.VoiceConfig{ModelName: "voice-lmstudio"},
 				ModelList: []*config.ModelConfig{
 					{
-						ModelName: "voice-anthropic",
-						Model:     "anthropic/claude-sonnet-4.6",
-						APIKeys:   config.SimpleSecureStrings("sk-anthropic"),
+						ModelName: "voice-lmstudio",
+						Model:     "lmstudio/gpt-4o",
+						APIKeys:   config.SimpleSecureStrings("sk-lmstudio"),
 					},
 				},
 			},

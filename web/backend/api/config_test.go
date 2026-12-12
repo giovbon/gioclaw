@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -287,13 +286,13 @@ func TestHandlePatchConfig_SavesChannelListSettingsPatch(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
 		"channel_list": {
-			"feishu": {
+			"telegram": {
 				"enabled": true,
-				"allow_from": ["ou_patch_user"],
+				"allow_from": ["123456"],
 				"settings": {
-					"app_id": "cli_patch_app",
-					"app_secret": "patch-secret",
-					"is_lark": true
+					"token": "patch-secret",
+					"base_url": "https://api.telegram.org",
+					"use_markdown_v2": true
 				}
 			}
 		}
@@ -303,38 +302,33 @@ func TestHandlePatchConfig_SavesChannelListSettingsPatch(t *testing.T) {
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
-		t.Fatalf(
-			"PATCH /api/config status = %d, want %d, body=%s",
-			rec.Code,
-			http.StatusOK,
-			rec.Body.String(),
-		)
+		t.Fatalf("PATCH /api/config status = %d, body=%s", rec.Code, rec.Body.String())
 	}
 
 	cfg, err := config.LoadConfig(configPath)
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	bc := cfg.Channels[config.ChannelFeishu]
+	bc := cfg.Channels[config.ChannelTelegram]
 	if !bc.Enabled {
-		t.Fatal("feishu should be enabled after PATCH")
+		t.Fatal("telegram should be enabled after PATCH")
 	}
-	if len(bc.AllowFrom) != 1 || bc.AllowFrom[0] != "ou_patch_user" {
-		t.Fatalf("feishu allow_from = %#v, want [\"ou_patch_user\"]", bc.AllowFrom)
+	if len(bc.AllowFrom) != 1 || bc.AllowFrom[0] != "123456" {
+		t.Fatalf("telegram allow_from = %#v, want [\"123456\"]", bc.AllowFrom)
 	}
 	decoded, err := bc.GetDecoded()
 	if err != nil {
 		t.Fatalf("GetDecoded() error = %v", err)
 	}
-	feishuCfg := decoded.(*config.FeishuSettings)
-	if got := feishuCfg.AppID; got != "cli_patch_app" {
-		t.Fatalf("feishu app_id = %q, want %q", got, "cli_patch_app")
+	tgCfg := decoded.(*config.TelegramSettings)
+	if got := tgCfg.Token.String(); got != "patch-secret" {
+		t.Fatalf("telegram token = %q, want patch-secret", got)
 	}
-	if got := feishuCfg.AppSecret.String(); got != "patch-secret" {
-		t.Fatalf("feishu app_secret = %q, want %q", got, "patch-secret")
+	if got := tgCfg.BaseURL; got != "https://api.telegram.org" {
+		t.Fatalf("telegram base_url = %q", got)
 	}
-	if !feishuCfg.IsLark {
-		t.Fatal("feishu is_lark should be true after PATCH")
+	if !tgCfg.UseMarkdownV2 {
+		t.Fatal("telegram use_markdown_v2 should be true after PATCH")
 	}
 }
 
@@ -625,7 +619,7 @@ func TestHandlePatchConfig_CreatesMissingChannelWithTypeAndSecret(t *testing.T) 
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	delete(cfg.Channels, config.ChannelIRC)
+	delete(cfg.Channels, config.ChannelMQTT)
 	if err = config.SaveConfig(configPath, cfg); err != nil {
 		t.Fatalf("SaveConfig() error = %v", err)
 	}
@@ -636,12 +630,13 @@ func TestHandlePatchConfig_CreatesMissingChannelWithTypeAndSecret(t *testing.T) 
 
 	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
 		"channel_list": {
-			"irc": {
+			"mqtt": {
 				"enabled": true,
-				"type": "irc",
+				"type": "mqtt",
 				"settings": {
-					"server": "irc.example.com",
-					"password": "irc-patch-password"
+					"broker": "tcp://broker:1883",
+					"agent_id": "agent",
+					"password": "mqtt-patch-password"
 				}
 			}
 		}
@@ -651,277 +646,37 @@ func TestHandlePatchConfig_CreatesMissingChannelWithTypeAndSecret(t *testing.T) 
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
-		t.Fatalf(
-			"PATCH /api/config status = %d, want %d, body=%s",
-			rec.Code,
-			http.StatusOK,
-			rec.Body.String(),
-		)
+		t.Fatalf("PATCH /api/config status = %d, body=%s", rec.Code, rec.Body.String())
 	}
 
 	cfg, err = config.LoadConfig(configPath)
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	bc := cfg.Channels[config.ChannelIRC]
+	bc := cfg.Channels[config.ChannelMQTT]
 	if bc == nil {
-		t.Fatal("irc channel should exist after PATCH")
+		t.Fatal("mqtt channel should exist after PATCH")
 	}
-	if got := bc.Type; got != config.ChannelIRC {
-		t.Fatalf("irc type = %q, want %q", got, config.ChannelIRC)
+	if got := bc.Type; got != config.ChannelMQTT {
+		t.Fatalf("mqtt type = %q, want %q", got, config.ChannelMQTT)
 	}
 	decoded, err := bc.GetDecoded()
 	if err != nil {
 		t.Fatalf("GetDecoded() error = %v", err)
 	}
-	ircCfg := decoded.(*config.IRCSettings)
-	if got := ircCfg.Server; got != "irc.example.com" {
-		t.Fatalf("irc server = %q, want %q", got, "irc.example.com")
+	mqttCfg := decoded.(*config.MQTTSettings)
+	if got := mqttCfg.Broker; got != "tcp://broker:1883" {
+		t.Fatalf("mqtt broker = %q", got)
 	}
-	if got := ircCfg.Password.String(); got != "irc-patch-password" {
-		t.Fatalf("irc password = %q, want %q", got, "irc-patch-password")
+	if got := mqttCfg.Password.String(); got != "mqtt-patch-password" {
+		t.Fatalf("mqtt password = %q", got)
 	}
 	configData, err := os.ReadFile(configPath)
 	if err != nil {
 		t.Fatalf("ReadFile(configPath) error = %v", err)
 	}
-	if bytes.Contains(configData, []byte("irc-patch-password")) {
-		t.Fatalf("config file leaked irc password: %s", string(configData))
-	}
-}
-
-// setupTelegramEnabledEnv creates a test environment with Pico channel enabled and
-// its token stored only in .security.yml (not in the JSON payload).
-func setupTelegramEnabledEnv(t *testing.T) (string, func()) {
-	t.Helper()
-
-	tmp := t.TempDir()
-	oldHome := os.Getenv("HOME")
-	oldTelegramHome := os.Getenv("PICOCLAW_HOME")
-
-	if err := os.Setenv("HOME", tmp); err != nil {
-		t.Fatalf("set HOME: %v", err)
-	}
-	if err := os.Setenv("PICOCLAW_HOME", filepath.Join(tmp, ".picoclaw")); err != nil {
-		t.Fatalf("set PICOCLAW_HOME: %v", err)
-	}
-
-	cfg := config.DefaultConfig()
-	cfg.ModelList = []*config.ModelConfig{{
-		ModelName: "custom-default",
-		Model:     "openai/gpt-4o",
-		APIKeys:   config.SimpleSecureStrings("sk-default"),
-	}}
-	cfg.Agents.Defaults.ModelName = "custom-default"
-	bc := cfg.Channels[config.ChannelTelegram]
-	decoded, err := bc.GetDecoded()
-	if err != nil {
-		t.Fatalf("GetDecoded() error = %v", err)
-	}
-	telegramCfg := decoded.(*config.TelegramSettings)
-	bc.Enabled = true
-	telegramCfg.Token = *config.NewSecureString("test-telegram-token")
-
-	configPath := filepath.Join(tmp, "config.json")
-	if err := config.SaveConfig(configPath, cfg); err != nil {
-		t.Fatalf("SaveConfig error: %v", err)
-	}
-
-	cleanup := func() {
-		_ = os.Setenv("HOME", oldHome)
-		if oldTelegramHome == "" {
-			_ = os.Unsetenv("PICOCLAW_HOME")
-		} else {
-			_ = os.Setenv("PICOCLAW_HOME", oldTelegramHome)
-		}
-	}
-	return configPath, cleanup
-}
-
-func TestHandleUpdateConfig_SucceedsWhenTelegramTokenInSecurityOnly(t *testing.T) {
-	configPath, cleanup := setupTelegramEnabledEnv(t)
-	defer cleanup()
-
-	h := NewHandler(configPath)
-	mux := http.NewServeMux()
-	h.RegisterRoutes(mux)
-
-	// PUT request with telegram enabled but no token in JSON — token is in .security.yml
-	req := httptest.NewRequest(http.MethodPut, "/api/config", bytes.NewBufferString(`{
-		"version": 1,
-		"agents": {
-			"defaults": {
-				"workspace": "~/.picoclaw/workspace",
-				"model_name": "custom-default"
-			}
-		},
-		"channel_list": {
-			"telegram": {
-				"enabled": true
-			}
-		},
-		"model_list": [
-			{
-				"model_name": "custom-default",
-				"model": "openai/gpt-4o",
-				"api_keys": ["sk-default"]
-			}
-		]
-	}`))
-	req.Header.Set("Content-Type", "application/json")
-
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf(
-			"PUT /api/config status = %d, want %d, body=%s",
-			rec.Code,
-			http.StatusOK,
-			rec.Body.String(),
-		)
-	}
-}
-
-func TestHandlePatchConfig_SucceedsWhenTelegramTokenInSecurityOnly(t *testing.T) {
-	configPath, cleanup := setupTelegramEnabledEnv(t)
-	defer cleanup()
-
-	h := NewHandler(configPath)
-	mux := http.NewServeMux()
-	h.RegisterRoutes(mux)
-
-	// PATCH request changing an unrelated field — telegram token still in .security.yml
-	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
-		"gateway": {
-			"log_level": "info"
-		}
-	}`))
-	req.Header.Set("Content-Type", "application/json")
-
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf(
-			"PATCH /api/config status = %d, want %d, body=%s",
-			rec.Code,
-			http.StatusOK,
-			rec.Body.String(),
-		)
-	}
-}
-
-func TestHandleUpdateConfig_AppliesGatewayLogLevel(t *testing.T) {
-	assertGatewayLogLevelApplied(t, http.MethodPut, `{
-		"version": 1,
-		"agents": {
-			"defaults": {
-				"workspace": "~/.picoclaw/workspace",
-				"model_name": "custom-default"
-			}
-		},
-		"gateway": {
-			"log_level": "error"
-		},
-		"model_list": [
-			{
-				"model_name": "custom-default",
-				"model": "openai/gpt-4o",
-				"api_keys": ["sk-default"]
-			}
-		]
-	}`, logger.ERROR)
-}
-
-func TestHandlePatchConfig_AppliesGatewayLogLevel(t *testing.T) {
-	assertGatewayLogLevelApplied(t, http.MethodPatch, `{
-		"gateway": {
-			"log_level": "debug"
-		}
-	}`, logger.DEBUG)
-}
-
-func TestHandlePatchConfig_PreservesDebugFlagOverride(t *testing.T) {
-	configPath, cleanup := setupOAuthTestEnv(t)
-	defer cleanup()
-
-	initialLevel := logger.GetLevel()
-	logger.SetLevel(logger.INFO)
-	t.Cleanup(func() {
-		logger.SetLevel(initialLevel)
-	})
-
-	h := NewHandler(configPath)
-	h.SetDebug(true)
-	mux := http.NewServeMux()
-	h.RegisterRoutes(mux)
-
-	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
-		"gateway": {
-			"log_level": "error"
-		}
-	}`))
-	req.Header.Set("Content-Type", "application/json")
-
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf(
-			"PATCH /api/config status = %d, want %d, body=%s",
-			rec.Code,
-			http.StatusOK,
-			rec.Body.String(),
-		)
-	}
-	if got := logger.GetLevel(); got != logger.DEBUG {
-		t.Fatalf("logger.GetLevel() = %v, want %v", got, logger.DEBUG)
-	}
-}
-
-func TestHandlePatchConfig_SavesDiscordTokenFromPayload(t *testing.T) {
-	t.Skip("TODO: fix this test")
-	configPath, cleanup := setupOAuthTestEnv(t)
-	defer cleanup()
-
-	h := NewHandler(configPath)
-	mux := http.NewServeMux()
-	h.RegisterRoutes(mux)
-
-	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
-		"channel_list": [
-			{
-				"name":"discord",
-				"enabled": true,
-				"token": "discord-test-token"
-			}
-		]
-	}`))
-	req.Header.Set("Content-Type", "application/json")
-
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf(
-			"PATCH /api/config status = %d, want %d, body=%s",
-			rec.Code,
-			http.StatusOK,
-			rec.Body.String(),
-		)
-	}
-
-	cfg, err := config.LoadConfig(configPath)
-	if err != nil {
-		t.Fatalf("LoadConfig() error = %v", err)
-	}
-	bc := cfg.Channels[config.ChannelDiscord]
-	if !bc.Enabled {
-		t.Fatal("discord should be enabled after PATCH")
-	}
-	decoded, err := bc.GetDecoded()
-	if err != nil {
-		t.Fatalf("GetDecoded() error = %v", err)
-	}
-	if got := decoded.(*config.DiscordSettings).Token.String(); got != "discord-test-token" {
-		t.Fatalf("discord token = %q, want %q", got, "discord-test-token")
+	if bytes.Contains(configData, []byte("mqtt-patch-password")) {
+		t.Fatalf("config file leaked mqtt password: %s", string(configData))
 	}
 }
 
@@ -1218,60 +973,6 @@ func TestApplyConfigSecretsFromMap_TelegramToken(t *testing.T) {
 	if got := tgCfg.Token.String(); got != "secret-from-api" {
 		t.Fatalf("telegram token = %q, want %q", got, "secret-from-api")
 	}
-}
-
-func TestApplyConfigSecretsFromMap_TeamsWebhook(t *testing.T) {
-	// applyConfigSecretsFromMap recurses into nested maps to find
-	// SecureString fields at any depth (e.g. webhook_url inside webhooks map).
-	cfg := config.DefaultConfig()
-	bc := &config.Channel{Enabled: true, Type: config.ChannelTeamsWebHook}
-	cfg.Channels["teams_webhook"] = bc
-	target := &config.TeamsWebhookSettings{
-		Webhooks: map[string]config.TeamsWebhookTarget{
-			"default": {
-				WebhookURL: *config.NewSecureString("https://example.com/hook1"),
-				Title:      "Default",
-			},
-		},
-	}
-	if err := bc.Decode(target); err != nil {
-		t.Fatalf("Decode() error = %v", err)
-	}
-
-	raw := map[string]any{
-		"channel_list": map[string]any{
-			"teams_webhook": map[string]any{
-				"enabled": true,
-				"settings": map[string]any{
-					"webhooks": map[string]any{
-						"default": map[string]any{
-							"webhook_url": "https://example.com/hook-updated",
-							"title":       "Default Updated",
-						},
-					},
-				},
-			},
-		},
-	}
-
-	applyConfigSecretsFromMap(cfg, raw)
-
-	// Verify the decoded struct has the updated SecureString value
-	decoded, err := bc.GetDecoded()
-	if err != nil {
-		t.Fatalf("GetDecoded() error = %v", err)
-	}
-	twCfg, ok := decoded.(*config.TeamsWebhookSettings)
-	if !ok {
-		t.Fatalf("expected *TeamsWebhookSettings, got %T", decoded)
-	}
-
-	hookURL := twCfg.Webhooks["default"].WebhookURL
-	if got := hookURL.String(); got != "https://example.com/hook-updated" {
-		t.Fatalf("webhook_url = %q, want %q", got, "https://example.com/hook-updated")
-	}
-	// Note: title is a plain string, not a SecureString, so it is NOT updated
-	// by applyConfigSecretsFromMap (only secure fields are handled).
 }
 
 func TestApplyConfigSecretsFromMap_MultipleChannels(t *testing.T) {

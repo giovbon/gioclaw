@@ -35,7 +35,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 \
   go build -tags goolm,stdjson -ldflags="-s -w" -o picoclaw ./cmd/picoclaw
 ```
 
-Tamanho típico: **~23 MB** (ARM64, stripped).
+Tamanho típico: **~17 MB** (ARM64, stripped).
 
 ## Docker
 

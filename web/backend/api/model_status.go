@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,10 +44,8 @@ type modelConfigurationSummary struct {
 }
 
 var (
-	probeTCPServiceFunc            = probeTCPService
 	probeOllamaModelFunc           = probeOllamaModel
 	probeOpenAICompatibleModelFunc = probeOpenAICompatibleModel
-	probeCommandAvailableFunc      = probeCommandAvailable
 	modelProbeNowFunc              = time.Now
 	modelProbeState                = newModelProbeCacheState()
 )
@@ -85,82 +82,21 @@ func (s *modelProbeCacheState) resetForTest() {
 }
 
 func hasModelConfiguration(m *config.ModelConfig) bool {
-	protocol := modelProtocol(m)
-	authMethod := strings.ToLower(strings.TrimSpace(m.AuthMethod))
 	apiKey := strings.TrimSpace(m.APIKey())
-
-	usesStoredAuth := authMethod == "oauth" || authMethod == "token"
-	if usesStoredAuth {
-		if configured, checked := hasStoredOAuthCredential(m); checked {
-			return configured
-		}
-	}
-
-	if authMethod == "" && providerUsesImplicitOAuth(protocol) {
-		if configured, checked := hasStoredOAuthCredential(m); checked {
-			return configured
-		}
-	}
-
-	if providerUsesAmbientCredentials(protocol) {
-		return true
-	}
-
-	if requiresRuntimeProbe(m) {
-		return true
-	}
-
 	if apiKey != "" {
 		return true
 	}
-	if usesStoredAuth {
-		return false
+	if requiresRuntimeProbe(m) {
+		return true
 	}
 	apiBase := strings.TrimSpace(m.APIBase)
 	if apiBase == "" {
 		return false
 	}
-	switch providers.NormalizeProvider(protocol) {
-	case "anthropic", "anthropic-messages", "alibaba-coding-anthropic":
-		return false
-	}
+	protocol := modelProtocol(m)
 	defaultBase := providers.DefaultAPIBaseForProtocol(protocol)
 	return defaultBase == "" ||
 		normalizeAPIBaseForCompare(apiBase) != normalizeAPIBaseForCompare(defaultBase)
-}
-
-func hasStoredOAuthCredential(m *config.ModelConfig) (bool, bool) {
-	provider, ok := oauthProviderForModel(m)
-	if !ok {
-		return false, false
-	}
-	cred, err := oauthGetCredential(provider)
-	if err != nil || cred == nil {
-		return false, true
-	}
-	return strings.TrimSpace(cred.AccessToken) != "" || strings.TrimSpace(cred.RefreshToken) != "", true
-}
-
-func providerUsesImplicitOAuth(protocol string) bool {
-	switch protocol {
-	case "antigravity":
-		return true
-	default:
-		return false
-	}
-}
-
-func providerUsesAmbientCredentials(protocol string) bool {
-	switch protocol {
-	case "bedrock":
-		// Bedrock relies on the AWS SDK credential chain instead of an explicit
-		// API key stored in ModelConfig. We cannot reliably preflight every AWS
-		// credential source here, so avoid misclassifying valid environments as
-		// "unconfigured" and defer concrete credential failures to runtime.
-		return true
-	default:
-		return false
-	}
 }
 
 func modelConfigurationStatus(m *config.ModelConfig) modelConfigurationSummary {
@@ -183,11 +119,6 @@ func requiresRuntimeProbe(m *config.ModelConfig) bool {
 	}
 
 	protocol := modelProtocol(m)
-
-	switch protocol {
-	case "claude-cli", "codex-cli", "github-copilot":
-		return true
-	}
 
 	if providers.IsHTTPAPIProtocol(protocol) && providers.IsEmptyAPIKeyAllowedForProtocol(protocol) {
 		apiBase := strings.TrimSpace(m.APIBase)
@@ -240,23 +171,12 @@ func runLocalModelProbe(m *config.ModelConfig) bool {
 		return probeOllamaModelFunc(apiBase, modelID)
 	case "vllm", "lmstudio", "gpt4free":
 		return probeOpenAICompatibleModelFunc(apiBase, modelID, m.APIKey())
-	case "github-copilot":
-		return probeTCPServiceFunc(apiBase)
-	case "claude-cli":
-		return probeCommandAvailableFunc("claude")
-	case "codex-cli":
-		return probeCommandAvailableFunc("codex")
 	default:
 		if hasLocalAPIBase(apiBase) {
 			return probeOpenAICompatibleModelFunc(apiBase, modelID, m.APIKey())
 		}
 		return false
 	}
-}
-
-func probeCommandAvailable(command string) bool {
-	_, err := exec.LookPath(command)
-	return err == nil
 }
 
 func modelProbeCacheKey(m *config.ModelConfig) string {
@@ -461,12 +381,7 @@ func modelProbeAPIBase(m *config.ModelConfig) string {
 		return normalizeModelProbeAPIBase(defaultBase)
 	}
 
-	switch protocol {
-	case "github-copilot":
-		return "localhost:4321"
-	default:
-		return ""
-	}
+	return ""
 }
 
 func normalizeModelProbeAPIBase(raw string) string {
@@ -489,19 +404,6 @@ func normalizeModelProbeAPIBase(raw string) string {
 	}
 
 	return u.String()
-}
-
-func oauthProviderForModel(m *config.ModelConfig) (string, bool) {
-	switch modelProtocol(m) {
-	case "openai":
-		return oauthProviderOpenAI, true
-	case "anthropic":
-		return oauthProviderAnthropic, true
-	case "antigravity":
-		return oauthProviderGoogleAntigravity, true
-	default:
-		return "", false
-	}
 }
 
 func modelProtocol(m *config.ModelConfig) string {
@@ -534,24 +436,6 @@ func hasLocalAPIBase(raw string) bool {
 	default:
 		return false
 	}
-}
-
-func probeTCPService(raw string) bool {
-	hostPort, err := hostPortFromAPIBase(raw)
-	if err != nil {
-		return false
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), modelProbeTimeout)
-	defer cancel()
-
-	dialer := &net.Dialer{}
-	conn, err := dialer.DialContext(ctx, "tcp", hostPort)
-	if err != nil {
-		return false
-	}
-	_ = conn.Close()
-	return true
 }
 
 func probeOllamaModel(apiBase, modelID string) bool {

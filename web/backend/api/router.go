@@ -22,10 +22,7 @@ type Handler struct {
 	debug                      bool
 	// Serializes model-related config writes. Other config endpoints still
 	// coordinate their own load-modify-save cycles.
-	configMu   sync.Mutex
-	oauthMu    sync.Mutex
-	oauthFlows map[string]*oauthFlow
-	oauthState map[string]string
+	configMu sync.Mutex
 }
 
 // NewHandler creates an instance of the API handler.
@@ -34,8 +31,6 @@ func NewHandler(configPath string) *Handler {
 		configPath:                 configPath,
 		serverPort:                 launcherconfig.DefaultPort,
 		serverAllowLocalhostBypass: launcherconfig.Default().AllowLocalhostBypass,
-		oauthFlows:                 make(map[string]*oauthFlow),
-		oauthState:                 make(map[string]string),
 	}
 }
 
@@ -81,9 +76,6 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 
 	// Session history
 	h.registerSessionRoutes(mux)
-
-	// OAuth login and credential management
-	h.registerOAuthRoutes(mux)
 
 	// Model list management
 	h.registerModelRoutes(mux)

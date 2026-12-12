@@ -4,7 +4,7 @@
 // Copyright (c) 2026 PicoClaw contributors
 
 // Package common provides shared utilities used by multiple LLM provider
-// implementations (openai_compat, azure, etc.).
+// implementations (openai_compat, httpapi, etc.).
 package common
 
 import (

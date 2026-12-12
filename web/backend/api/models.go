@@ -165,31 +165,12 @@ func normalizeIncomingModelConfig(mc *config.ModelConfig, defaultProvider string
 			}
 		}
 	}
-	if mc.Provider == "antigravity" && mc.AuthMethod == "" {
-		mc.AuthMethod = "oauth"
-	}
 }
 
 func createAllowedForProvider(provider string) bool {
-	normalized := providers.NormalizeProvider(provider)
-	switch normalized {
-	case "bedrock":
-		// Bedrock currently authenticates through the AWS SDK credential chain
-		// (env vars, shared profiles, IAM roles, etc.), and this Web layer does
-		// not yet have a reliable preflight check for those credential sources.
-		// Keep it creatable in the catalog and let provider construction/runtime
-		// return the concrete AWS error when the environment is incomplete.
-		return true
-	case "claude-cli", "codex-cli":
-		return cliProviderCreateAllowedFromCurrentStatus(normalized)
-	default:
-		return providers.IsCreatableModelProvider(normalized)
-	}
+	return providers.IsCreatableModelProvider(providers.NormalizeProvider(provider))
 }
 
-// cliProviderCreateAllowedFromCurrentStatus intentionally reuses the existing
-// local model status pipeline so provider catalog gating follows the same CLI
-// executable probe used by launcher readiness.
 func cliProviderCreateAllowedFromCurrentStatus(provider string) bool {
 	status := modelConfigurationStatus(&config.ModelConfig{
 		Provider: provider,
@@ -1595,12 +1576,6 @@ func probeModelConnectivity(m *config.ModelConfig) bool {
 		return probeOllamaModel(apiBase, modelID)
 	case "vllm", "lmstudio", "gpt4free":
 		return probeOpenAICompatibleModel(apiBase, modelID, m.APIKey())
-	case "github-copilot":
-		return probeTCPService(apiBase)
-	case "claude-cli":
-		return probeCommandAvailable("claude")
-	case "codex-cli":
-		return probeCommandAvailable("codex")
 	default:
 		// For remote providers (OpenAI, Anthropic, Gemini, DeepSeek, etc.),
 		// make a real GET /models request to verify connectivity and credentials.

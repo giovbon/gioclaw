@@ -591,7 +591,7 @@ func TestFallbackCandidateStableKeyIncludesConfigIdentity(t *testing.T) {
 func TestResolveCandidates_Simple(t *testing.T) {
 	cfg := ModelConfig{
 		Primary:   "gpt-4",
-		Fallbacks: []string{"anthropic/claude-opus", "groq/llama-3"},
+		Fallbacks: []string{"gemini/gemini-2.5-pro", "groq/llama-3"},
 	}
 
 	candidates := ResolveCandidates(cfg, "openai")
@@ -602,8 +602,8 @@ func TestResolveCandidates_Simple(t *testing.T) {
 	if candidates[0].Provider != "openai" || candidates[0].Model != "gpt-4" {
 		t.Errorf("candidate[0] = %s/%s, want openai/gpt-4", candidates[0].Provider, candidates[0].Model)
 	}
-	if candidates[1].Provider != "anthropic" || candidates[1].Model != "claude-opus" {
-		t.Errorf("candidate[1] = %s/%s, want anthropic/claude-opus", candidates[1].Provider, candidates[1].Model)
+	if candidates[1].Provider != "gemini" || candidates[1].Model != "gemini-2.5-pro" {
+		t.Errorf("candidate[1] = %s/%s, want gemini/gemini-2.5-pro", candidates[1].Provider, candidates[1].Model)
 	}
 	if candidates[2].Provider != "groq" || candidates[2].Model != "llama-3" {
 		t.Errorf("candidate[2] = %s/%s, want groq/llama-3", candidates[2].Provider, candidates[2].Model)

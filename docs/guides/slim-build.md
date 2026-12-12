@@ -16,14 +16,17 @@ Foram removidos do repositório os canais Discord, Slack, WhatsApp, Feishu, WeCo
 Weixin, QQ, Matrix, LINE, IRC, VK, OneBot, DeltaChat, MaixCam e Teams, além de
 ferramentas de hardware (I2C/SPI/serial), detecção de dispositivos USB,
 auto-update, memória de longo prazo (`pkg/seahorse`) e o benchmark `membench`.
+Também foram removidos os provedores que não são usados (Azure OpenAI, AWS
+Bedrock, Anthropic nativo, OAuth/CLI Claude/Codex/Copilot) e a UI de credenciais
+OAuth. Restam Gemini nativo e os provedores OpenAI-compatible via HTTP.
 O launcher/interface web continua funcionando.
 
 Resultado medido em `linux/arm64` com `CGO_ENABLED=0` e `-ldflags="-s -w"`:
 
 | Build | Tamanho |
 |---|---:|
-| `make build` | ~23 MB |
-| `make build-minimal` | ~23 MB (alias; não há mais canais extras) |
+| `make build` | ~17 MB |
+| `make build-minimal` | ~17 MB (alias; não há mais canais extras) |
 
 O contexto usa o gerenciador `legacy` (resumo/compressão de histórico). Não há
 mais SQLite de memória; o SQLite continua disponível para o dashboard do launcher

@@ -8,7 +8,7 @@ type ModelRef struct {
 	Model    string
 }
 
-// ParseModelRef parses "anthropic/claude-opus" into {Provider: "anthropic", Model: "claude-opus"}.
+// ParseModelRef parses "gemini/gemini-2.5-pro" into {Provider: "gemini", Model: "gemini-2.5-pro"}.
 // If no slash present, uses defaultProvider.
 // Returns nil for empty input.
 func ParseModelRef(raw string, defaultProvider string) *ModelRef {

@@ -19,7 +19,7 @@ import { ConfigChangeNotice } from "@/components/config-change-notice"
 import {
   AgentDefaultsSection,
   CronSection,
-  DevicesSection,
+  StartupSection,
   EvolutionSection,
   ExecSection,
   LauncherSection,
@@ -628,10 +628,6 @@ export function ConfigPage() {
             enabled: form.heartbeatEnabled,
             interval: heartbeatInterval,
           },
-          devices: {
-            enabled: form.devicesEnabled,
-            monitor_usb: form.monitorUSB,
-          },
         })
 
         setBaseline(form)
@@ -834,9 +830,7 @@ export function ConfigPage() {
 
               <CronSection form={form} onFieldChange={updateField} />
 
-              <DevicesSection
-                form={form}
-                onFieldChange={updateField}
+              <StartupSection
                 autoStartEnabled={autoStartEnabled}
                 autoStartHint={autoStartHint}
                 autoStartDisabled={

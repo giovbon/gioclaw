@@ -1162,8 +1162,8 @@ model: claude-frontmatter
 		ModelList: []*config.ModelConfig{
 			{
 				ModelName: "claude-frontmatter",
-				Model:     "anthropic/claude-3-7-sonnet",
-				APIKeys:   config.SimpleSecureStrings("test-anthropic-key"),
+				Model:     "gemini/gemini-2.5-pro",
+				APIKeys:   config.SimpleSecureStrings("test-gemini-key"),
 				Workspace: workspace,
 			},
 		},
@@ -1181,11 +1181,11 @@ model: claude-frontmatter
 	if len(agent.Candidates) != 1 {
 		t.Fatalf("len(agent.Candidates) = %d, want 1", len(agent.Candidates))
 	}
-	if got := agent.Candidates[0].Provider; got != "anthropic" {
-		t.Fatalf("primary candidate provider = %q, want %q", got, "anthropic")
+	if got := agent.Candidates[0].Provider; got != "gemini" {
+		t.Fatalf("primary candidate provider = %q, want %q", got, "gemini")
 	}
-	if got := agent.Candidates[0].Model; got != "claude-3-7-sonnet" {
-		t.Fatalf("primary candidate model = %q, want %q", got, "claude-3-7-sonnet")
+	if got := agent.Candidates[0].Model; got != "gemini-2.5-pro" {
+		t.Fatalf("primary candidate model = %q, want %q", got, "gemini-2.5-pro")
 	}
 	if agent.Provider == defaultProvider {
 		t.Fatal("expected primary provider to be resolved from model_list instead of using injected default provider")

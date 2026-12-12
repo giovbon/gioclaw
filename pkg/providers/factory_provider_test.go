@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipeed/picoclaw/pkg/auth"
 	"github.com/sipeed/picoclaw/pkg/config"
 )
 
@@ -29,12 +28,6 @@ func TestExtractProtocol(t *testing.T) {
 			config:       &config.ModelConfig{Model: "openai/gpt-4o"},
 			wantProtocol: "openai",
 			wantModelID:  "gpt-4o",
-		},
-		{
-			name:         "anthropic with prefix",
-			config:       &config.ModelConfig{Model: "anthropic/claude-sonnet-4.6"},
-			wantProtocol: "anthropic",
-			wantModelID:  "claude-sonnet-4.6",
 		},
 		{
 			name:         "no prefix - defaults to openai",
@@ -71,12 +64,6 @@ func TestExtractProtocol(t *testing.T) {
 			config:       &config.ModelConfig{Model: "z.ai/glm-5.1"},
 			wantProtocol: "zai",
 			wantModelID:  "glm-5.1",
-		},
-		{
-			name:         "azure with prefix",
-			config:       &config.ModelConfig{Model: "azure/my-gpt5-deployment"},
-			wantProtocol: "azure",
-			wantModelID:  "my-gpt5-deployment",
 		},
 		{
 			name:         "explicit provider keeps model",
@@ -585,43 +572,6 @@ func TestGetDefaultAPIBase_Mimo(t *testing.T) {
 	}
 }
 
-func TestCreateProviderFromConfig_Anthropic(t *testing.T) {
-	cfg := &config.ModelConfig{
-		ModelName: "test-anthropic",
-		Model:     "anthropic/claude-sonnet-4.6",
-	}
-	cfg.SetAPIKey("test-key")
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err != nil {
-		t.Fatalf("CreateProviderFromConfig() error = %v", err)
-	}
-	if provider == nil {
-		t.Fatal("CreateProviderFromConfig() returned nil provider")
-	}
-	if modelID != "claude-sonnet-4.6" {
-		t.Errorf("modelID = %q, want %q", modelID, "claude-sonnet-4.6")
-	}
-}
-
-func TestCreateProviderFromConfig_Antigravity(t *testing.T) {
-	cfg := &config.ModelConfig{
-		ModelName: "test-antigravity",
-		Model:     "antigravity/gemini-2.0-flash",
-	}
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err != nil {
-		t.Fatalf("CreateProviderFromConfig() error = %v", err)
-	}
-	if provider == nil {
-		t.Fatal("CreateProviderFromConfig() returned nil provider")
-	}
-	if modelID != "gemini-2.0-flash" {
-		t.Errorf("modelID = %q, want %q", modelID, "gemini-2.0-flash")
-	}
-}
-
 func TestCreateProviderFromConfig_Gemini(t *testing.T) {
 	cfg := &config.ModelConfig{
 		ModelName: "test-gemini",
@@ -675,77 +625,6 @@ func TestCreateProviderFromConfig_GeminiCustomAPIBaseWithoutKey(t *testing.T) {
 	}
 	if _, ok := provider.(*GeminiProvider); !ok {
 		t.Fatalf("expected *GeminiProvider, got %T", provider)
-	}
-}
-
-func TestCreateProviderFromConfig_ClaudeCLI(t *testing.T) {
-	cfg := &config.ModelConfig{
-		ModelName: "test-claude-cli",
-		Model:     "claude-cli/claude-sonnet-4.6",
-	}
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err != nil {
-		t.Fatalf("CreateProviderFromConfig() error = %v", err)
-	}
-	if provider == nil {
-		t.Fatal("CreateProviderFromConfig() returned nil provider")
-	}
-	if modelID != "claude-sonnet-4.6" {
-		t.Errorf("modelID = %q, want %q", modelID, "claude-sonnet-4.6")
-	}
-}
-
-func TestCreateProviderFromConfig_CodexCLI(t *testing.T) {
-	cfg := &config.ModelConfig{
-		ModelName: "test-codex-cli",
-		Model:     "codex-cli/codex",
-	}
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err != nil {
-		t.Fatalf("CreateProviderFromConfig() error = %v", err)
-	}
-	if provider == nil {
-		t.Fatal("CreateProviderFromConfig() returned nil provider")
-	}
-	if modelID != "codex" {
-		t.Errorf("modelID = %q, want %q", modelID, "codex")
-	}
-}
-
-func TestCreateProviderFromConfig_OpenAIMixedCaseAuthMethodUsesOAuthBranch(t *testing.T) {
-	origGetCredential := getCredential
-	getCredential = func(provider string) (*auth.AuthCredential, error) {
-		if provider != "openai" {
-			t.Fatalf("provider = %q, want %q", provider, "openai")
-		}
-		return &auth.AuthCredential{
-			AccessToken: "test-token",
-			AccountID:   "acct-test",
-			Provider:    "openai",
-			AuthMethod:  "oauth",
-		}, nil
-	}
-	t.Cleanup(func() {
-		getCredential = origGetCredential
-	})
-
-	cfg := &config.ModelConfig{
-		ModelName:  "test-openai-oauth",
-		Model:      "openai/gpt-5.4",
-		AuthMethod: "OAuth",
-	}
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err != nil {
-		t.Fatalf("CreateProviderFromConfig() error = %v", err)
-	}
-	if provider == nil {
-		t.Fatal("CreateProviderFromConfig() returned nil provider")
-	}
-	if modelID != "gpt-5.4" {
-		t.Errorf("modelID = %q, want %q", modelID, "gpt-5.4")
 	}
 }
 
@@ -854,75 +733,6 @@ func TestCreateProviderFromConfig_RequestTimeoutPropagation(t *testing.T) {
 	}
 }
 
-func TestCreateProviderFromConfig_Azure(t *testing.T) {
-	cfg := &config.ModelConfig{
-		ModelName: "azure-gpt5",
-		Model:     "azure/my-gpt5-deployment",
-		APIBase:   "https://my-resource.openai.azure.com",
-	}
-	cfg.SetAPIKey("test-azure-key")
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err != nil {
-		t.Fatalf("CreateProviderFromConfig() error = %v", err)
-	}
-	if provider == nil {
-		t.Fatal("CreateProviderFromConfig() returned nil provider")
-	}
-	if modelID != "my-gpt5-deployment" {
-		t.Errorf("modelID = %q, want %q", modelID, "my-gpt5-deployment")
-	}
-}
-
-func TestCreateProviderFromConfig_AzureOpenAIAlias(t *testing.T) {
-	cfg := &config.ModelConfig{
-		ModelName: "azure-gpt4",
-		Model:     "azure-openai/my-deployment",
-		APIBase:   "https://my-resource.openai.azure.com",
-	}
-	cfg.SetAPIKey("test-azure-key")
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err != nil {
-		t.Fatalf("CreateProviderFromConfig() error = %v", err)
-	}
-	if provider == nil {
-		t.Fatal("CreateProviderFromConfig() returned nil provider")
-	}
-	if modelID != "my-deployment" {
-		t.Errorf("modelID = %q, want %q", modelID, "my-deployment")
-	}
-}
-
-func TestCreateProviderFromConfig_AzureMissingAPIKey(t *testing.T) {
-	cfg := &config.ModelConfig{
-		ModelName: "azure-gpt5",
-		Model:     "azure/my-gpt5-deployment",
-		APIBase:   "https://my-resource.openai.azure.com",
-	}
-
-	_, _, err := CreateProviderFromConfig(cfg)
-	// Without api_key the factory falls back to identity auth, which in the
-	// default build is stubbed out and surfaces a build-tag error. With the
-	// azidentity tag, the call succeeds and is covered by a separate test.
-	if err != nil && !strings.Contains(err.Error(), "azidentity") {
-		t.Fatalf("CreateProviderFromConfig() unexpected error = %v", err)
-	}
-}
-
-func TestCreateProviderFromConfig_AzureMissingAPIBase(t *testing.T) {
-	cfg := &config.ModelConfig{
-		ModelName: "azure-gpt5",
-		Model:     "azure/my-gpt5-deployment",
-	}
-	cfg.SetAPIKey("test-azure-key")
-
-	_, _, err := CreateProviderFromConfig(cfg)
-	if err == nil {
-		t.Fatal("CreateProviderFromConfig() expected error for missing API base")
-	}
-}
-
 func TestCreateProviderFromConfig_QwenInternationalAlias(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -991,51 +801,6 @@ func TestCreateProviderFromConfig_QwenUSAlias(t *testing.T) {
 				t.Fatalf("expected *HTTPProvider, got %T", provider)
 			}
 		})
-	}
-}
-
-func TestCreateProviderFromConfig_CodingPlanAnthropic(t *testing.T) {
-	tests := []struct {
-		name     string
-		protocol string
-	}{
-		{"coding-plan-anthropic", "coding-plan-anthropic"},
-		{"alibaba-coding-anthropic", "alibaba-coding-anthropic"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cfg := &config.ModelConfig{
-				ModelName: "test-" + tt.protocol,
-				Model:     tt.protocol + "/claude-sonnet-4-20250514",
-			}
-			cfg.SetAPIKey("test-key")
-
-			provider, modelID, err := CreateProviderFromConfig(cfg)
-			if err != nil {
-				t.Fatalf("CreateProviderFromConfig() error = %v", err)
-			}
-			if provider == nil {
-				t.Fatal("CreateProviderFromConfig() returned nil provider")
-			}
-			wantModelID := "claude-sonnet-4-20250514"
-			if modelID != wantModelID {
-				t.Errorf("modelID = %q, want %q", modelID, wantModelID)
-			}
-			// alibaba-coding-anthropic uses Anthropic Messages provider
-			// Verify it's the anthropic messages provider by checking interface
-			var _ LLMProvider = provider
-		})
-	}
-}
-
-func TestGetDefaultAPIBase_CodingPlanAnthropic(t *testing.T) {
-	expectedURL := "https://coding-intl.dashscope.aliyuncs.com/apps/anthropic"
-	if got := getDefaultAPIBase("coding-plan-anthropic"); got != expectedURL {
-		t.Fatalf("getDefaultAPIBase(%q) = %q, want %q", "coding-plan-anthropic", got, expectedURL)
-	}
-	if got := getDefaultAPIBase("alibaba-coding-anthropic"); got != expectedURL {
-		t.Fatalf("getDefaultAPIBase(%q) = %q, want %q", "alibaba-coding-anthropic", got, expectedURL)
 	}
 }
 
@@ -1124,34 +889,6 @@ func TestModelProviderOptions(t *testing.T) {
 			t.Fatal("nearai common_models should not be empty")
 		}
 	}
-	if option, ok := seen["anthropic"]; !ok {
-		t.Fatal("anthropic option missing")
-	} else if option.DefaultAPIBase != "https://api.anthropic.com/v1" {
-		t.Fatalf("anthropic default_api_base = %q, want %q", option.DefaultAPIBase, "https://api.anthropic.com/v1")
-	}
-	// First-party Claude API model IDs use hyphenated formats such as
-	// claude-{name}-{major}-{minor} or claude-{name}-{major}-{minor}-{YYYYMMDD};
-	// dotted provider prefixes are for platform-specific IDs such as Bedrock.
-	// https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions
-	for _, provider := range []string{"anthropic", "anthropic-messages"} {
-		option, ok := seen[provider]
-		if !ok {
-			t.Fatalf("%s option missing", provider)
-		}
-		for _, model := range option.CommonModels {
-			if strings.Contains(model, ".") {
-				t.Fatalf("%s common_model %q uses dotted ID", provider, model)
-			}
-		}
-	}
-	if _, ok := seen["azure"]; !ok {
-		t.Fatal("azure option missing")
-	}
-	if option, ok := seen["bedrock"]; !ok {
-		t.Fatal("bedrock option missing")
-	} else if !option.CreateAllowed {
-		t.Fatal("bedrock should be creatable and defer credential/build errors to runtime")
-	}
 	if option, ok := seen["elevenlabs"]; !ok {
 		t.Fatal("elevenlabs option missing")
 	} else {
@@ -1161,26 +898,6 @@ func TestModelProviderOptions(t *testing.T) {
 		if option.DefaultModelAllowed {
 			t.Fatal("elevenlabs should be ASR-only and therefore not allowed as a default chat model")
 		}
-	}
-	if option, ok := seen["antigravity"]; !ok {
-		t.Fatal("antigravity option missing")
-	} else {
-		if !option.CreateAllowed {
-			t.Fatal("antigravity should be creatable")
-		}
-		if option.DefaultAuthMethod != "oauth" {
-			t.Fatalf("antigravity default_auth_method = %q, want %q", option.DefaultAuthMethod, "oauth")
-		}
-		if !option.AuthMethodLocked {
-			t.Fatal("antigravity auth method should be locked")
-		}
-	}
-	if option, ok := seen["github-copilot"]; !ok {
-		t.Fatal("github-copilot option missing")
-	} else if option.DefaultAPIBase != "localhost:4321" {
-		t.Fatalf("github-copilot default_api_base = %q, want %q", option.DefaultAPIBase, "localhost:4321")
-	} else if !option.Local {
-		t.Fatal("github-copilot should be marked local")
 	}
 	if option, ok := seen["qwen-portal"]; !ok {
 		t.Fatal("qwen-portal option missing")
@@ -1418,28 +1135,6 @@ func TestCreateProviderFromConfig_UserAgent(t *testing.T) {
 			response:  openaiCompatResponse,
 			wantUA:    "MyAgent/1.2.3",
 		},
-		{
-			name:     "anthropic default user agent",
-			model:    "anthropic/claude-sonnet-4-20250514",
-			apiKey:   "test-key",
-			response: anthropicResponse,
-			wantUA:   defaultUA,
-		},
-		{
-			name:     "anthropic-messages default user agent",
-			model:    "anthropic-messages/claude-sonnet-4-20250514",
-			apiKey:   "test-key",
-			response: anthropicResponse,
-			wantUA:   defaultUA,
-			chatOpts: map[string]any{"max_tokens": 1024},
-		},
-		{
-			name:     "azure default user agent",
-			model:    "azure/my-deployment",
-			apiKey:   "test-azure-key",
-			response: openaiCompatResponse,
-			wantUA:   defaultUA,
-		},
 	}
 
 	for _, tt := range tests {
@@ -1486,87 +1181,13 @@ func TestCreateProviderFromConfig_UserAgent(t *testing.T) {
 	}
 }
 
-func TestCreateProviderFromConfig_Bedrock(t *testing.T) {
-	// Set dummy AWS env vars to make test deterministic
-	t.Setenv("AWS_ACCESS_KEY_ID", "test-key")
-	t.Setenv("AWS_SECRET_ACCESS_KEY", "test-secret")
-	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
-	// Clear profile-related env vars to avoid loading shared config
-	t.Setenv("AWS_PROFILE", "")
-	t.Setenv("AWS_DEFAULT_PROFILE", "")
-	t.Setenv("AWS_SDK_LOAD_CONFIG", "")
-	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", "")
-
-	cfg := &config.ModelConfig{
-		ModelName: "bedrock-claude",
-		Model:     "bedrock/us.anthropic.claude-sonnet-4-20250514-v1:0",
-		APIBase:   "us-west-2", // Region (also sets AWS region)
-	}
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err == nil {
-		// Provider created successfully (built with -tags bedrock)
-		if provider == nil {
-			t.Error("provider is nil on success")
-		}
-		if modelID != "us.anthropic.claude-sonnet-4-20250514-v1:0" {
-			t.Errorf("modelID = %q, want %q", modelID, "us.anthropic.claude-sonnet-4-20250514-v1:0")
-		}
-		return
-	}
-	errMsg := err.Error()
-	// When built without -tags bedrock, expect stub error
-	if strings.Contains(errMsg, "build with -tags bedrock") {
-		return // Expected stub error
-	}
-	// Unexpected error - fail the test
-	t.Errorf("unexpected error from bedrock provider: %v", err)
-}
-
-func TestCreateProviderFromConfig_BedrockWithEndpointURL(t *testing.T) {
-	// Set dummy AWS env vars to make test deterministic
-	t.Setenv("AWS_ACCESS_KEY_ID", "test-key")
-	t.Setenv("AWS_SECRET_ACCESS_KEY", "test-secret")
-	t.Setenv("AWS_REGION", "us-east-1") // Required when using endpoint URL
-	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
-	// Clear profile-related env vars to avoid loading shared config
-	t.Setenv("AWS_PROFILE", "")
-	t.Setenv("AWS_DEFAULT_PROFILE", "")
-	t.Setenv("AWS_SDK_LOAD_CONFIG", "")
-	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", "")
-
-	cfg := &config.ModelConfig{
-		ModelName: "bedrock-claude",
-		Model:     "bedrock/us.anthropic.claude-sonnet-4-20250514-v1:0",
-		APIBase:   "https://bedrock-runtime.us-east-1.amazonaws.com", // Full endpoint URL
-	}
-
-	provider, modelID, err := CreateProviderFromConfig(cfg)
-	if err == nil {
-		// Provider created successfully (built with -tags bedrock)
-		if provider == nil {
-			t.Error("provider is nil on success")
-		}
-		if modelID != "us.anthropic.claude-sonnet-4-20250514-v1:0" {
-			t.Errorf("modelID = %q, want %q", modelID, "us.anthropic.claude-sonnet-4-20250514-v1:0")
-		}
-		return
-	}
-	errMsg := err.Error()
-	// When built without -tags bedrock, expect stub error
-	if strings.Contains(errMsg, "build with -tags bedrock") {
-		return // Expected stub error
-	}
-	// Unexpected error - fail the test
-	t.Errorf("unexpected error from bedrock provider: %v", err)
-}
-
 func TestCreateProviderFromConfig_ToolSchemaTransformWrapsProvider(t *testing.T) {
 	cfg := &config.ModelConfig{
-		ModelName:           "claude-cli-test",
-		Provider:            "claude-cli",
-		Model:               "claude-sonnet-4.6",
-		Workspace:           t.TempDir(),
+		ModelName:           "openai-test",
+		Provider:            "openai",
+		Model:               "gpt-4o",
+		APIBase:             "https://api.openai.com/v1",
+		APIKeys:             config.SimpleSecureStrings("sk-test"),
 		ToolSchemaTransform: "simple",
 	}
 
@@ -1574,20 +1195,21 @@ func TestCreateProviderFromConfig_ToolSchemaTransformWrapsProvider(t *testing.T)
 	if err != nil {
 		t.Fatalf("CreateProviderFromConfig() error = %v", err)
 	}
-	if modelID != "claude-sonnet-4.6" {
-		t.Fatalf("modelID = %q, want %q", modelID, "claude-sonnet-4.6")
+	if modelID != "gpt-4o" {
+		t.Fatalf("modelID = %q, want %q", modelID, "gpt-4o")
 	}
-	if _, ok := provider.(*toolSchemaTransformProvider); !ok {
-		t.Fatalf("provider = %T, want *toolSchemaTransformProvider", provider)
+	if _, ok := provider.(*toolSchemaStreamingProvider); !ok {
+		t.Fatalf("provider = %T, want *toolSchemaStreamingProvider", provider)
 	}
 }
 
 func TestCreateProviderFromConfig_InvalidToolSchemaTransform(t *testing.T) {
 	cfg := &config.ModelConfig{
-		ModelName:           "claude-cli-test",
-		Provider:            "claude-cli",
-		Model:               "claude-sonnet-4.6",
-		Workspace:           t.TempDir(),
+		ModelName:           "openai-test",
+		Provider:            "openai",
+		Model:               "gpt-4o",
+		APIBase:             "https://api.openai.com/v1",
+		APIKeys:             config.SimpleSecureStrings("sk-test"),
 		ToolSchemaTransform: "invalid",
 	}
 

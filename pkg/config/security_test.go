@@ -112,23 +112,17 @@ func TestSaveAndLoadSecurityConfig(t *testing.T) {
 			}
 			for _, d := range []def{
 				{"telegram", `{"enabled":true,"settings":{"token":"telegram_token"}}`},
-				{"feishu", `{"enabled":true,"settings":{"app_id":"feishu_app_id","app_secret":"feishu_app_secret"}}`},
-				{"discord", `{"enabled":true,"settings":{"token":"discord_token"}}`},
-				{"qq", `{"enabled":true,"settings":{"app_secret":"qq_app_secret"}}`},
+				{"mqtt", `{"enabled":true,"settings":{"broker":"tcp://broker:1883","agent_id":"agent","password":"mqtt_password"}}`},
 				{"pico_client", `{"enabled":true,"settings":{"token":"pico_client_token"}}`},
 			} {
 				bc := &Channel{}
 				json.Unmarshal([]byte(d.raw), bc)
 				bc.Type = d.name
 				switch bc.Type {
-				case "qq":
-					bc.Decode(&QQSettings{})
 				case "telegram":
 					bc.Decode(&TelegramSettings{})
-				case "discord":
-					bc.Decode(&DiscordSettings{})
-				case "feishu":
-					bc.Decode(&FeishuSettings{})
+				case "mqtt":
+					bc.Decode(&MQTTSettings{})
 				case "pico_client":
 					bc.Decode(&PicoClientSettings{})
 				}
@@ -182,21 +176,17 @@ func TestSaveAndLoadSecurityConfig(t *testing.T) {
 			return channels[name]["settings"].(map[string]any)
 		}
 		assert.Contains(t, getSetting("telegram")["token"], "telegram_token")
-		assert.Contains(t, getSetting("feishu")["app_secret"], "feishu_app_secret")
-		assert.Contains(t, getSetting("discord")["token"], "discord_token")
-		assert.Contains(t, getSetting("qq")["app_secret"], "qq_app_secret")
+		assert.Contains(t, getSetting("mqtt")["password"], "mqtt_password")
 		assert.Contains(t, getSetting("pico_client")["token"], "pico_client_token")
 
 		// Rewrite file with deterministic content for load test (use channel_list)
 		yamlOutput := `channel_list:
   telegram:
     token: telegram_token
-  feishu:
-    app_secret: feishu_app_secret
-  discord:
-    token: discord_token
-  qq:
-    app_secret: qq_app_secret
+  mqtt:
+    broker: tcp://broker:1883
+    agent_id: agent
+    password: mqtt_password
   pico_client:
     token: pico_client_token
 model_list:
@@ -242,30 +232,30 @@ skills:
 		// If you are using Value types in your config, also check:
 		var _ yaml.Marshaler = SecureString{}
 
-		// Set up a fresh config with a qq channel
+		// Set up a fresh config with an mqtt channel
 		envCfg := &Config{
 			Channels: ChannelsConfig{
-				"qq": {
+				"mqtt": {
 					Enabled:  true,
-					Type:     "qq",
-					Settings: RawNode(`{"enabled":true,"app_secret":"qq_app_secret"}`),
+					Type:     "mqtt",
+					Settings: RawNode(`{"broker":"tcp://broker:1883","agent_id":"agent","password":"mqtt_password"}`),
 				},
 			},
 			Tools: original.Tools,
 		}
 
-		t.Setenv("PICOCLAW_CHANNELS_QQ_APP_SECRET", "qq_app_secret_env")
+		t.Setenv("PICOCLAW_CHANNELS_MQTT_PASSWORD", "mqtt_password_env")
 		t.Setenv("PICOCLAW_TOOLS_WEB_BRAVE_API_KEYS", "brave_key_env,abc")
 
 		require.NoError(t, env.Parse(envCfg))
 		// Channel env overrides need explicit handling since ChannelsConfig is map-based
 		require.NoError(t, InitChannelList(envCfg.Channels))
 
-		bc := envCfg.Channels.Get("qq")
+		bc := envCfg.Channels.Get("mqtt")
 		decoded, err := bc.GetDecoded()
 		require.NoError(t, err)
-		qqCfg := decoded.(*QQSettings)
-		assert.Equal(t, "qq_app_secret_env", qqCfg.AppSecret.raw)
+		mqttCfg := decoded.(*MQTTSettings)
+		assert.Equal(t, "mqtt_password_env", mqttCfg.Password.raw)
 		assert.Equal(t, "brave_key_env", envCfg.Tools.Web.Brave.APIKeys[0].raw)
 		assert.Equal(t, "abc", envCfg.Tools.Web.Brave.APIKeys[1].raw)
 	})

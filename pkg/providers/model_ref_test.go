@@ -3,15 +3,15 @@ package providers
 import "testing"
 
 func TestParseModelRef_WithSlash(t *testing.T) {
-	ref := ParseModelRef("anthropic/claude-opus", "openai")
+	ref := ParseModelRef("gemini/gemini-2.5-pro", "openai")
 	if ref == nil {
 		t.Fatal("expected non-nil ref")
 	}
-	if ref.Provider != "anthropic" {
-		t.Errorf("provider = %q, want anthropic", ref.Provider)
+	if ref.Provider != "gemini" {
+		t.Errorf("provider = %q, want gemini", ref.Provider)
 	}
-	if ref.Model != "claude-opus" {
-		t.Errorf("model = %q, want claude-opus", ref.Model)
+	if ref.Model != "gemini-2.5-pro" {
+		t.Errorf("model = %q, want gemini-2.5-pro", ref.Model)
 	}
 }
 
@@ -43,15 +43,15 @@ func TestParseModelRef_EmptyModelAfterSlash(t *testing.T) {
 }
 
 func TestParseModelRef_WhitespaceHandling(t *testing.T) {
-	ref := ParseModelRef("  anthropic / claude-opus  ", "openai")
+	ref := ParseModelRef("  gemini / gemini-2.5-pro  ", "openai")
 	if ref == nil {
 		t.Fatal("expected non-nil ref")
 	}
-	if ref.Provider != "anthropic" {
-		t.Errorf("provider = %q, want anthropic", ref.Provider)
+	if ref.Provider != "gemini" {
+		t.Errorf("provider = %q, want gemini", ref.Provider)
 	}
-	if ref.Model != "claude-opus" {
-		t.Errorf("model = %q, want claude-opus", ref.Model)
+	if ref.Model != "gemini-2.5-pro" {
+		t.Errorf("model = %q, want gemini-2.5-pro", ref.Model)
 	}
 }
 
@@ -61,28 +61,19 @@ func TestNormalizeProvider(t *testing.T) {
 		want  string
 	}{
 		{"OpenAI", "openai"},
-		{"ANTHROPIC", "anthropic"},
 		{"z.ai", "zai"},
 		{"z-ai", "zai"},
 		{"Z.AI", "zai"},
 		{"qwen", "qwen-portal"},
 		{"gpt", "openai"},
-		{"claude", "anthropic"},
 		{"glm", "zhipu"},
 		{"google", "gemini"},
-		{"google-antigravity", "antigravity"},
 		{"groq", "groq"},
-		{"azure-openai", "azure"},
-		{"claudecli", "claude-cli"},
-		{"codexcli", "codex-cli"},
-		{"copilot", "github-copilot"},
 		{"g4f", "gpt4free"},
 		// Alibaba Coding Plan aliases
 		{"alibaba-coding", "alibaba-coding"},
 		{"coding-plan", "alibaba-coding"},
 		{"qwen-coding", "alibaba-coding"},
-		{"alibaba-coding-anthropic", "alibaba-coding-anthropic"},
-		{"coding-plan-anthropic", "alibaba-coding-anthropic"},
 		// Qwen international aliases
 		{"qwen-international", "qwen-intl"},
 		{"dashscope-intl", "qwen-intl"},
@@ -105,8 +96,7 @@ func TestModelKey(t *testing.T) {
 		want     string
 	}{
 		{"openai", "gpt-4", "openai/gpt-4"},
-		{"Anthropic", "Claude-Opus", "anthropic/claude-opus"},
-		{"claude", "sonnet", "anthropic/sonnet"},
+		{"Gemini", "Gemini-2.5-Pro", "gemini/gemini-2.5-pro"},
 		{"z.ai", "Model-X", "zai/model-x"},
 	}
 
@@ -165,14 +155,14 @@ func TestParseModelRef_UnknownPrefixPreservesEmptyDefaultProvider(t *testing.T) 
 }
 
 func TestParseModelRef_KnownNonSelectableProvider(t *testing.T) {
-	ref := ParseModelRef("bedrock/us.anthropic.claude-sonnet-4-20250514-v1:0", "openai")
+	ref := ParseModelRef("elevenlabs/scribe_v1", "openai")
 	if ref == nil {
 		t.Fatal("expected non-nil ref")
 	}
-	if ref.Provider != "bedrock" {
-		t.Fatalf("provider = %q, want bedrock", ref.Provider)
+	if ref.Provider != "elevenlabs" {
+		t.Fatalf("provider = %q, want elevenlabs", ref.Provider)
 	}
-	if ref.Model != "us.anthropic.claude-sonnet-4-20250514-v1:0" {
-		t.Fatalf("model = %q, want preserved bedrock model ID", ref.Model)
+	if ref.Model != "scribe_v1" {
+		t.Fatalf("model = %q, want preserved elevenlabs model ID", ref.Model)
 	}
 }

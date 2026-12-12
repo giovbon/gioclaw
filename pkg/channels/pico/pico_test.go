@@ -26,7 +26,7 @@ func newTestPicoChannel(t *testing.T) *PicoChannel {
 
 	bc := &config.Channel{Type: config.ChannelPico, Enabled: true}
 	cfg := &config.PicoSettings{}
-	cfg.SetToken("test-token")
+	cfg.Token = *config.NewSecureString("test-token")
 	ch, err := NewPicoChannel(bc, cfg, bus.NewMessageBus())
 	if err != nil {
 		t.Fatalf("NewPicoChannel: %v", err)
@@ -40,7 +40,7 @@ func TestHandleMessageSend_ForwardsMessageMetadata(t *testing.T) {
 	msgBus := bus.NewMessageBus()
 	bc := &config.Channel{Type: config.ChannelPico, Enabled: true}
 	cfg := &config.PicoSettings{}
-	cfg.SetToken("test-token")
+	cfg.Token = *config.NewSecureString("test-token")
 	ch, err := NewPicoChannel(bc, cfg, msgBus)
 	if err != nil {
 		t.Fatalf("NewPicoChannel: %v", err)

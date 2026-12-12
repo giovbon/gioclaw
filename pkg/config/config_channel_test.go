@@ -168,30 +168,6 @@ func TestPicoSettings_StreamingConfig(t *testing.T) {
 	assert.Equal(t, 80, picoCfg.Streaming.MinGrowthChars)
 }
 
-func TestWeComSettings_StreamingConfig(t *testing.T) {
-	raw := RawNode(`{
-		"bot_id": "bot-1",
-		"streaming": {
-			"enabled": true,
-			"throttle_seconds": 4,
-			"min_growth_chars": 160
-		}
-	}`)
-	ch := &Channel{
-		Type:     ChannelWeCom,
-		Enabled:  true,
-		Settings: raw,
-	}
-	ch.SetName("wecom")
-	var wecomCfg WeComSettings
-	if err := ch.Decode(&wecomCfg); err != nil {
-		t.Fatalf("Decode() error = %v", err)
-	}
-	assert.True(t, wecomCfg.Streaming.Enabled)
-	assert.Equal(t, 4, wecomCfg.Streaming.ThrottleSeconds)
-	assert.Equal(t, 160, wecomCfg.Streaming.MinGrowthChars)
-}
-
 func TestPicoStreamingConfig_Defaults(t *testing.T) {
 	cfg := StreamingConfig{Enabled: true}
 	got := cfg.WithDefaults(1, 40)
@@ -274,16 +250,6 @@ func TestInitChannelList_RejectsNegativeStreamingDeliveryValues(t *testing.T) {
 			name:        "telegram growth",
 			channelType: ChannelTelegram,
 			settings:    `{"token":"telegram-token","streaming":{"enabled":true,"min_growth_chars":-1}}`,
-		},
-		{
-			name:        "wecom throttle",
-			channelType: ChannelWeCom,
-			settings:    `{"bot_id":"bot-1","streaming":{"enabled":true,"throttle_seconds":-1}}`,
-		},
-		{
-			name:        "wecom growth",
-			channelType: ChannelWeCom,
-			settings:    `{"bot_id":"bot-1","streaming":{"enabled":true,"min_growth_chars":-1}}`,
 		},
 	}
 
@@ -543,10 +509,10 @@ func TestChannel_MultipleChannels(t *testing.T) {
 				"type": "telegram",
 				"settings": {"base_url": "https://custom-api.example.com", "proxy": "socks5://proxy:1080", "token": "[NOT_HERE]"}
 			},
-			"discord1": {
+			"mqtt1": {
 				"enabled": true,
-				"type": "discord",
-				"settings": {"mention_only": true, "token": "[NOT_HERE]"}
+				"type": "mqtt",
+				"settings": {"broker": "tcp://broker:1883", "agent_id": "agent", "password": "[NOT_HERE]"}
 			}
 		}
 	}`
@@ -562,9 +528,9 @@ func TestChannel_MultipleChannels(t *testing.T) {
 		case "telegram":
 			var tc testTelegramConfig
 			require.NoError(t, ch.Decode(&tc))
-		case "discord":
-			var dc testDiscordConfig
-			require.NoError(t, ch.Decode(&dc))
+		case "mqtt":
+			var mc MQTTSettings
+			require.NoError(t, ch.Decode(&mc))
 		default:
 			t.Logf("Unknown channel type: %s for channel %s", ch.Type, name)
 		}
@@ -579,9 +545,9 @@ channels:
   tg2:
     settings:
       token: "TOKEN_2"
-  discord1:
+  mqtt1:
     settings:
-      token: "DISCORD_TOKEN"
+      password: "MQTT_PASS"
 `
 	require.NoError(t, yaml.Unmarshal([]byte(yamlData), &wrapper))
 
@@ -598,11 +564,11 @@ channels:
 	assert.Equal(t, "socks5://proxy:1080", tg2.Proxy)
 	assert.Equal(t, "TOKEN_2", tg2.Token.String())
 
-	// Verify discord
-	var disc testDiscordConfig
-	require.NoError(t, wrapper.Channels["discord1"].Decode(&disc))
-	assert.True(t, disc.MentionOnly)
-	assert.Equal(t, "DISCORD_TOKEN", disc.Token.String())
+	// Verify mqtt
+	var mqtt1 MQTTSettings
+	require.NoError(t, wrapper.Channels["mqtt1"].Decode(&mqtt1))
+	assert.Equal(t, "tcp://broker:1883", mqtt1.Broker)
+	assert.Equal(t, "MQTT_PASS", mqtt1.Password.String())
 
 	// Save JSON → all tokens removed
 	outJSON, err := json.MarshalIndent(wrapper, "", "  ")
@@ -610,14 +576,14 @@ channels:
 	t.Logf("Saved extend.json:\n%s", string(outJSON))
 	assert.NotContains(t, string(outJSON), "token")
 	assert.NotContains(t, string(outJSON), "TOKEN_1")
-	assert.NotContains(t, string(outJSON), "DISCORD_TOKEN")
+	assert.NotContains(t, string(outJSON), "MQTT_PASS")
 
 	// Save YAML → only tokens
 	outYAML, err := yaml.Marshal(wrapper)
 	require.NoError(t, err)
 	t.Logf("Saved security.yml:\n%s", string(outYAML))
 	assert.Contains(t, string(outYAML), "TOKEN_1")
-	assert.Contains(t, string(outYAML), "DISCORD_TOKEN")
+	assert.Contains(t, string(outYAML), "MQTT_PASS")
 	assert.NotContains(t, string(outYAML), "base_url")
 	assert.NotContains(t, string(outYAML), "NOT_HERE")
 }
@@ -679,7 +645,7 @@ func TestChannel_MultipleChannels_PartialYAMLMerge(t *testing.T) {
 		"channels": {
 			"tg1": {"enabled": true, "type": "telegram", "settings": {"base_url": "https://api.telegram.org", "token": "[NOT_HERE]"}},
 			"tg2": {"enabled": true, "type": "telegram", "settings": {"base_url": "https://custom-api.example.com", "token": "[NOT_HERE]"}},
-			"discord1": {"enabled": true, "type": "discord", "settings": {"mention_only": true, "token": "[NOT_HERE]"}}
+			"mqtt1": {"enabled": true, "type": "mqtt", "settings": {"broker": "tcp://broker:1883", "agent_id": "agent", "password": "[NOT_HERE]"}}
 		}
 	}`
 	var wrapper ChannelsWrapper
@@ -693,9 +659,9 @@ channels:
   tg1:
     settings:
       token: "TOKEN_1"
-  discord1:
+  mqtt1:
     settings:
-      token: "DISCORD_TOKEN"
+      password: "MQTT_PASS"
 `
 	//var yamlWrapper struct {
 	//	Channels map[string]struct {
@@ -730,11 +696,11 @@ channels:
 	assert.Equal(t, "", tg2.Token.String())
 	assert.Equal(t, "https://custom-api.example.com", tg2.BaseURL)
 
-	// discord1: merged from YAML
-	var disc DiscordSettings
-	require.NoError(t, wrapper.Channels["discord1"].Decode(&disc))
-	assert.Equal(t, "DISCORD_TOKEN", disc.Token.String())
-	assert.True(t, disc.MentionOnly)
+	// mqtt1: merged from YAML
+	var mqtt1 MQTTSettings
+	require.NoError(t, wrapper.Channels["mqtt1"].Decode(&mqtt1))
+	assert.Equal(t, "MQTT_PASS", mqtt1.Password.String())
+	assert.Equal(t, "tcp://broker:1883", mqtt1.Broker)
 }
 
 // ═══════════════════════════════════════════════════
