@@ -210,6 +210,29 @@ O launcher continua disponível no profile `launcher`. Ele gerencia o processo d
 gateway e serve a UI em `http://localhost:18800`. Não exponha essa porta na
 internet sem token e proxy/TLS.
 
+### Extração de conteúdo e PKM
+
+Duas skills novas acompanham o workspace:
+
+- **`web-extract`**: usa `web_fetch` para artigos e a tool nativa
+  `youtube_transcript` para legendas do YouTube. O texto limpo é salvo em
+  `workspace/extracts/YYYY-MM-DD-slug.md` e resumido no chat; o transcript bruto
+  não é despejado na conversa.
+- **`notediscovery`**: lê, busca, cria e acrescenta notas no
+  [NoteDiscovery](https://github.com/gamosoft/NoteDiscovery) via **API REST**
+  (`curl` + `jq`), sem MCP e sem Python.
+
+Variáveis usadas pela skill do NoteDiscovery:
+
+```yaml
+environment:
+  NOTEDISCOVERY_URL: http://host.docker.internal:8000
+  NOTEDISCOVERY_API_KEY: ""   # preencha se a autenticação estiver ativa
+```
+
+Se o NoteDiscovery estiver no mesmo compose, troque a URL pelo nome do serviço
+(ex.: `http://notediscovery:8000`).
+
 ## Operação
 
 - Healthcheck: `GET http://127.0.0.1:18790/health`

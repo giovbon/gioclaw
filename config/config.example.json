@@ -392,6 +392,9 @@
     "sqlite": {
       "enabled": true
     },
+    "youtube_transcript": {
+      "enabled": true
+    },
     "mcp": {
       "enabled": false,
       "discovery": {

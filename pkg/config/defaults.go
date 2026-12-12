@@ -486,6 +486,9 @@ func DefaultConfig() *Config {
 			SQLite: ToolConfig{
 				Enabled: true,
 			},
+			YouTubeTranscript: ToolConfig{
+				Enabled: true,
+			},
 		},
 		Heartbeat: HeartbeatConfig{
 			Enabled:  true,

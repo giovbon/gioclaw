@@ -168,6 +168,10 @@ func registerSharedTools(
 			}
 		}
 
+		if cfg.Tools.IsToolEnabled("youtube_transcript") {
+			agent.Tools.Register(tools.NewYouTubeTranscriptTool(cfg.Tools.YouTubeTranscript))
+		}
+
 		// Message tool
 		if cfg.Tools.IsToolEnabled("message") {
 			messageTool := tools.NewMessageTool()

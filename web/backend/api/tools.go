@@ -88,6 +88,12 @@ var toolCatalog = []toolCatalogEntry{
 		ConfigKey:   "sqlite",
 	},
 	{
+		Name:        "youtube_transcript",
+		Description: "Extract metadata and captions/transcripts from YouTube videos.",
+		Category:    "web",
+		ConfigKey:   "youtube_transcript",
+	},
+	{
 		Name:        "list_dir",
 		Description: "Inspect directories and enumerate files available to the agent.",
 		Category:    "filesystem",
@@ -315,6 +321,8 @@ func applyToolState(cfg *config.Config, toolName string, enabled bool) error {
 		cfg.Tools.WriteFile.Enabled = enabled
 	case "sqlite":
 		cfg.Tools.SQLite.Enabled = enabled
+	case "youtube_transcript":
+		cfg.Tools.YouTubeTranscript.Enabled = enabled
 	case "list_dir":
 		cfg.Tools.ListDir.Enabled = enabled
 	case "edit_file":

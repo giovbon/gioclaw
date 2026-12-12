@@ -102,6 +102,9 @@
       "max_body_bytes": 32768,
       "read_only": false,
       "allowed_recipients": []
+    },
+    "youtube_transcript": {
+      "enabled": true
     }
   },
   "heartbeat": {

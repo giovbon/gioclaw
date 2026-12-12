@@ -8,8 +8,10 @@ roda neste servidor: **Telegram**, **MQTT** e o canal interno do launcher.
 - **Canais:** `telegram`, `mqtt` e `pico` (WebSocket interno do launcher).
 - **Provedores:** Gemini nativo, OpenAI-compatible (OpenRouter, DeepSeek, Groq,
   Ollama, LiteLLM etc.) e os demais protocolos HTTP do upstream.
-- **Ferramentas:** arquivos, `exec`, `web_search`, `web_fetch`, `cron`, `message`,
-  `send_file`, `notify` (ntfy), `email` (IMAP/SMTP), `sqlite` e skills.
+- **Ferramentas:** arquivos, `exec`, `web_search`, `web_fetch`, `youtube_transcript`,
+  `cron`, `message`, `send_file`, `notify` (ntfy), `email` (IMAP/SMTP), `sqlite` e skills.
+- **Skills de conteúdo:** `web-extract` (artigos + legendas do YouTube, salvas em
+  Markdown) e `notediscovery` (PKM via API REST, sem MCP).
 - **Runtime Docker:** Alpine com `curl`, `bash`, `jq`, `sqlite`, `ca-certificates`
   e `tzdata`.
 - **Interface web:** launcher para configuração em `http://localhost:18800`
