@@ -1,0 +1,128 @@
+{
+  "version": 3,
+  "agents": {
+    "defaults": {
+      "workspace": "/data/workspace",
+      "restrict_to_workspace": true,
+      "model_name": "gemini",
+      "max_tokens": 8192,
+      "context_window": 131072,
+      "temperature": 0.7,
+      "max_tool_iterations": 20
+    }
+  },
+  "model_list": [
+    {
+      "model_name": "gemini",
+      "model": "gemini/gemini-2.5-flash",
+      "api_keys": [
+        "SUA_CHAVE_GEMINI"
+      ]
+    },
+    {
+      "model_name": "openrouter",
+      "model": "openrouter/deepseek/deepseek-chat",
+      "api_keys": [
+        "SUA_CHAVE_OPENROUTER"
+      ],
+      "api_base": "https://openrouter.ai/api/v1"
+    },
+    {
+      "model_name": "local",
+      "model": "openai/qwen2.5",
+      "api_keys": [
+        "ollama"
+      ],
+      "api_base": "http://host.docker.internal:11434/v1"
+    }
+  ],
+  "channel_list": {
+    "telegram": {
+      "enabled": true,
+      "type": "telegram",
+      "allow_from": [
+        "SEU_TELEGRAM_USER_ID"
+      ],
+      "settings": {
+        "token": "SEU_TELEGRAM_BOT_TOKEN",
+        "streaming": {
+          "enabled": true
+        }
+      }
+    },
+    "mqtt": {
+      "enabled": false,
+      "type": "mqtt",
+      "settings": {
+        "broker": "tcp://host.docker.internal:1883",
+        "agent_id": "assistant",
+        "topic_prefix": "/picoclaw"
+      }
+    }
+  },
+  "tools": {
+    "web": {
+      "enabled": true,
+      "provider": "auto"
+    },
+    "cron": {
+      "enabled": true
+    },
+    "sqlite": {
+      "enabled": true
+    },
+    "notify": {
+      "enabled": false,
+      "url": "https://ntfy.sh",
+      "topic": "",
+      "token": "",
+      "priority": 3,
+      "default_tags": []
+    },
+    "email": {
+      "enabled": false,
+      "imap": {
+        "host": "",
+        "port": 993,
+        "username": "",
+        "password": "",
+        "tls": true,
+        "starttls": false
+      },
+      "smtp": {
+        "host": "",
+        "port": 587,
+        "username": "",
+        "password": "",
+        "tls": false,
+        "starttls": true,
+        "from": ""
+      },
+      "mailbox": "INBOX",
+      "max_body_bytes": 32768,
+      "read_only": false,
+      "allowed_recipients": []
+    }
+  },
+  "heartbeat": {
+    "enabled": true,
+    "interval": 30
+  },
+  "devices": {
+    "enabled": false,
+    "monitor_usb": false
+  },
+  "voice": {
+    "model_name": "",
+    "echo_transcription": false
+  },
+  "evolution": {
+    "enabled": false
+  },
+  "gateway": {
+    "host": "127.0.0.1",
+    "port": 18790,
+    "hot_reload": false,
+    "log_level": "info"
+  }
+}
