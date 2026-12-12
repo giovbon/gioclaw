@@ -36,8 +36,12 @@ Use this skill when the user says things like:
      ```json
      {"url":"https://example.com/article","maxChars":50000}
      ```
-     `web_fetch` already strips HTML and returns readable text. Do not use a browser
-     unless the page is clearly a JavaScript app with no readable content.
+     `web_fetch` already strips HTML and returns readable text. There is **no**
+     `web_extract` tool — the correct tool name is `web_fetch`. Do not use a
+     browser unless the page is clearly a JavaScript app with no readable content.
+     If the site is protected by a WAF (empty body / status 202), this build
+     retries automatically with an honest User-Agent; if it still returns empty,
+     report that the site blocks automated extraction.
 
 3. **Compact the content before summarizing.**
    - Remove navigation, cookie banners, ads, repeated menus and boilerplate.

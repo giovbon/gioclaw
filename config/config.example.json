@@ -389,9 +389,6 @@
       "allow_command": true,
       "command_allowed_remotes": []
     },
-    "sqlite": {
-      "enabled": true
-    },
     "youtube_transcript": {
       "enabled": true
     },

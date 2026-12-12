@@ -68,9 +68,6 @@
     "cron": {
       "enabled": true
     },
-    "sqlite": {
-      "enabled": true
-    },
     "notify": {
       "enabled": false,
       "url": "https://ntfy.sh",

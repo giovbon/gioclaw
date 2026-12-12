@@ -483,9 +483,6 @@ func DefaultConfig() *Config {
 			WriteFile: ToolConfig{
 				Enabled: true,
 			},
-			SQLite: ToolConfig{
-				Enabled: true,
-			},
 			YouTubeTranscript: ToolConfig{
 				Enabled: true,
 			},

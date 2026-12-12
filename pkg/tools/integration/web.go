@@ -2166,12 +2166,19 @@ func (t *WebFetchTool) Execute(ctx context.Context, args map[string]any) *ToolRe
 		return ErrorResult(err.Error())
 	}
 
-	// Cloudflare (and similar WAFs) signal bot challenges with 403 + cf-mitigated: challenge.
-	// Retry once with an honest User-Agent that identifies picoclaw, which some
-	// operators explicitly allow-list for AI assistants.
-	if resp.StatusCode == http.StatusForbidden && resp.Header.Get("Cf-Mitigated") == "challenge" {
-		logger.DebugCF("tool", "Cloudflare challenge detected, retrying with honest User-Agent",
-			map[string]any{"url": urlStr})
+	// Cloudflare and AWS WAF signal bot challenges with an empty response plus a
+	// specific header. Retry once with an honest User-Agent that identifies
+	// picoclaw, which some operators explicitly allow-list for AI assistants.
+	//
+	// AWS WAF returns 202 + x-amzn-waf-action: challenge (e.g. wol.jw.org), and
+	// a browser-like User-Agent is more likely to trigger it than a plain one.
+	cloudflareChallenge := resp.StatusCode == http.StatusForbidden &&
+		strings.EqualFold(resp.Header.Get("Cf-Mitigated"), "challenge")
+	awsWAFChallenge := resp.StatusCode == http.StatusAccepted &&
+		strings.EqualFold(resp.Header.Get("X-Amzn-Waf-Action"), "challenge")
+	if cloudflareChallenge || awsWAFChallenge {
+		logger.DebugCF("tool", "WAF challenge detected, retrying with honest User-Agent",
+			map[string]any{"url": urlStr, "status": resp.StatusCode})
 		honestUA := fmt.Sprintf(userAgentHonest, config.Version)
 		resp2, body2, err2 := doFetch(honestUA)
 		if resp2 != nil && resp2.Body != nil {

@@ -1,12 +1,13 @@
 services:
+  # Single container: the launcher image already includes the gateway binary and
+  # starts it automatically. The web console stays available on port 18800.
   picoclaw:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
+      dockerfile: docker/Dockerfile.launcher
       args:
-        # Gateway slim: only Telegram + MQTT are linked.
         GO_BUILD_TAGS: ${GO_BUILD_TAGS:-minimal,goolm,stdjson}
-    image: picoclaw:slim
+    image: picoclaw:launcher
     container_name: picoclaw
     restart: unless-stopped
     init: true
@@ -16,20 +17,19 @@ services:
       PICOCLAW_CONFIG: /data/config.json
       PICOCLAW_AGENTS_DEFAULTS_WORKSPACE: /data/workspace
       PICOCLAW_GATEWAY_HOST: 127.0.0.1
-      # NoteDiscovery PKM (skill notediscovery). Override if it runs elsewhere.
-      NOTEDISCOVERY_URL: ${NOTEDISCOVERY_URL:-https://noteclaw.giobon.uk}
-      NOTEDISCOVERY_API_KEY: ${NOTEDISCOVERY_API_KEY:-}
+      # A skill notediscovery é write-only: grava em cloud-inbox/ (bind mount
+      # abaixo). Não passe a API key do noteclaw para o picoclaw.
+      # PICOCLAW_LAUNCHER_TOKEN: troque-por-um-token-forte
+    ports:
+      - "18800:18800"
     volumes:
       - ./data:/data
+      # Write-only NoteDiscovery inbox: monte aqui a pasta Inbox/Cloud do
+      # noteclaw. O agente escreve apenas nesse diretório e não lê o vault.
+      # - ./noteclaw-data/Inbox/Cloud:/data/workspace/cloud-inbox
     # Needed when MQTT/Ollama run on the host instead of another container.
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18790/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
     logging:
       driver: json-file
       options:
@@ -40,37 +40,3 @@ services:
     # Uncomment if the host is memory-constrained.
     # mem_limit: 512m
     # cpus: 1.0
-
-  # Optional: web console for configuration. Keep it behind a trusted network.
-  # Start with: docker compose -f docker/docker-compose.slim.yml --profile launcher up -d
-  picoclaw-launcher:
-    profiles:
-      - launcher
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile.launcher
-      args:
-        GO_BUILD_TAGS: goolm,stdjson
-    image: picoclaw:launcher
-    container_name: picoclaw-launcher
-    restart: unless-stopped
-    init: true
-    environment:
-      TZ: ${TZ:-America/Sao_Paulo}
-      PICOCLAW_HOME: /data
-      PICOCLAW_CONFIG: /data/config.json
-      PICOCLAW_GATEWAY_HOST: 0.0.0.0
-      # PICOCLAW_LAUNCHER_TOKEN: troque-por-um-token-forte
-    ports:
-      - "18800:18800"
-    volumes:
-      - ./data:/data
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true

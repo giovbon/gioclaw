@@ -1017,7 +1017,6 @@ type ToolsConfig struct {
 	Subagent          ToolConfig         `json:"subagent"          yaml:"-"                                                       envPrefix:"PICOCLAW_TOOLS_SUBAGENT_"`
 	WebFetch          ToolConfig         `json:"web_fetch"         yaml:"-"                                                       envPrefix:"PICOCLAW_TOOLS_WEB_FETCH_"`
 	WriteFile         ToolConfig         `json:"write_file"        yaml:"-"                                                       envPrefix:"PICOCLAW_TOOLS_WRITE_FILE_"`
-	SQLite            ToolConfig         `json:"sqlite"            yaml:"-"                                                       envPrefix:"PICOCLAW_TOOLS_SQLITE_"`
 	YouTubeTranscript ToolConfig         `json:"youtube_transcript" yaml:"-"                                                      envPrefix:"PICOCLAW_TOOLS_YOUTUBE_TRANSCRIPT_"`
 }
 
@@ -1785,8 +1784,6 @@ func (t *ToolsConfig) IsToolEnabled(name string) bool {
 		return t.Notify.Enabled
 	case "email":
 		return t.Email.Enabled
-	case "sqlite":
-		return t.SQLite.Enabled
 	case "youtube_transcript":
 		return t.YouTubeTranscript.Enabled
 	default:

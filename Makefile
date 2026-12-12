@@ -376,19 +376,19 @@ check: deps fmt vet test lint-docs
 run: build
 	@$(BUILD_DIR)/$(BINARY_NAME) $(ARGS)
 
-## docker-build: Build the slim Docker image (Alpine + Telegram/MQTT)
+## docker-build: Build the single launcher image (UI + gateway)
 docker-build:
-	@echo "Building slim Docker image..."
+	@echo "Building launcher Docker image..."
 	docker compose -f docker/docker-compose.slim.yml build picoclaw
 
-## docker-run: Run picoclaw gateway in Docker
+## docker-run: Run picoclaw with the web console in Docker
 docker-run:
 	docker compose -f docker/docker-compose.slim.yml up
 
-## docker-clean: Stop containers and remove the slim image
+## docker-clean: Stop containers and remove the launcher image
 docker-clean:
 	docker compose -f docker/docker-compose.slim.yml down -v
-	docker rmi picoclaw:slim 2>/dev/null || true
+	docker rmi picoclaw:launcher 2>/dev/null || true
 
 ## help: Show this help message
 help:

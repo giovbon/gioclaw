@@ -59,6 +59,43 @@ func TestWebTool_WebFetch_Success(t *testing.T) {
 	}
 }
 
+// TestWebTool_WebFetch_AWSWAFChallengeRetry verifies that an AWS WAF challenge
+// (202 + x-amzn-waf-action: challenge) is retried with the honest User-Agent.
+func TestWebTool_WebFetch_AWSWAFChallengeRetry(t *testing.T) {
+	withPrivateWebFetchHostsAllowed(t)
+
+	var sawHonestUA bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.UserAgent(), "Mozilla/") {
+			w.Header().Set("X-Amzn-Waf-Action", "challenge")
+			w.Header().Set("Content-Type", "text/html")
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		sawHonestUA = true
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("<html><body><h1>WAF passed</h1></body></html>"))
+	}))
+	defer server.Close()
+
+	tool, err := NewWebFetchTool(50000, format, testFetchLimit)
+	if err != nil {
+		t.Fatalf("NewWebFetchTool() error: %v", err)
+	}
+
+	result := tool.Execute(context.Background(), map[string]any{"url": server.URL})
+	if result.IsError {
+		t.Fatalf("expected success after WAF retry, got: %s", result.ForLLM)
+	}
+	if !sawHonestUA {
+		t.Fatal("expected a retry with a non-browser User-Agent")
+	}
+	if !strings.Contains(result.ForLLM, "WAF passed") {
+		t.Fatalf("expected retried content, got: %s", result.ForLLM)
+	}
+}
+
 // TestWebTool_WebFetch_JSON verifies JSON content handling
 func TestWebTool_WebFetch_JSON(t *testing.T) {
 	withPrivateWebFetchHostsAllowed(t)

@@ -1,0 +1,191 @@
+ACESSE: https://script.google.com e edite o projeto que você já usa.
+Substitua TODO o código pelo abaixo e mantenha o seu SECRET_TOKEN atual.
+
+Depois de colar o código:
+1. Salve (Ctrl+S).
+2. Vá em "Implantar" (Deploy) > "Gerenciar implantações" (Manage deployments).
+3. Clique no lápis da implantação existente.
+4. Em "Versão" escolha "Nova versão" (New version).
+5. Clique em "Implantar" (Deploy).
+
+Assim a mesma URL continua valendo e o config.env não precisa mudar.
+Se você criar uma implantação nova, copie a URL nova para GCAL_URL em config.env.
+
+Observações:
+- A ação "list" agora retorna o campo "id". Use esse id para mover/excluir.
+- A ação "move" mantém a duração do evento quando new_end não é enviado.
+- Eventos recorrentes: a ação afeta a série (o evento como um todo), não uma
+  ocorrência isolada.
+- O token em SECRET_TOKEN precisa ser o mesmo GCAL_TOKEN do config.env.
+
+
+------------------------------------
+
+
+
+const SECRET_TOKEN = "seu_token";
+const TIMEZONE = "America/Sao_Paulo";
+
+function doGet(e) {
+  return jsonResponse({ ok: true, status: "PicoClaw Calendar Bridge online" });
+}
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents || "{}");
+
+    if (data.token !== SECRET_TOKEN) {
+      return jsonResponse({ ok: false, error: "Token inválido" });
+    }
+
+    const cal = CalendarApp.getDefaultCalendar();
+
+    if (data.action === "create") {
+      if (!data.title || !data.start) {
+        return jsonResponse({ ok: false, error: "Campos title e start são obrigatórios" });
+      }
+
+      const startDate = new Date(data.start);
+      // Se não informar término, cria evento/lembrete de 30 minutos
+      const endDate = data.end
+        ? new Date(data.end)
+        : new Date(startDate.getTime() + 30 * 60 * 1000);
+
+      const options = {};
+      if (data.description) {
+        options.description = data.description;
+      }
+
+      const event = cal.createEvent(data.title, startDate, endDate, options);
+      applyReminder(event, data.reminder_minutes, 15);
+
+      return jsonResponse(Object.assign({ ok: true }, eventJson(event)));
+    }
+
+    if (data.action === "list") {
+      const now = new Date();
+      const startDate = data.start
+        ? new Date(data.start)
+        : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const endDate = data.end
+        ? new Date(data.end)
+        : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+
+      const events = cal.getEvents(startDate, endDate).map(eventJson);
+      return jsonResponse({ ok: true, count: events.length, events: events });
+    }
+
+    if (data.action === "delete") {
+      const event = resolveEvent(cal, data);
+      const deleted = eventJson(event);
+      event.deleteEvent();
+      return jsonResponse({ ok: true, deleted: deleted });
+    }
+
+    if (data.action === "move" || data.action === "update" || data.action === "reschedule") {
+      const event = resolveEvent(cal, data);
+
+      const oldStart = event.getStartTime();
+      const oldEnd = event.getEndTime();
+      // Preserva a duração atual quando new_end não for informado.
+      const durationMs = Math.max(oldEnd.getTime() - oldStart.getTime(), 60 * 1000);
+
+      if (data.new_title) {
+        event.setTitle(data.new_title);
+      }
+      if (data.new_description !== undefined) {
+        event.setDescription(data.new_description || "");
+      }
+
+      if (data.new_start) {
+        const newStart = new Date(data.new_start);
+        const newEnd = data.new_end
+          ? new Date(data.new_end)
+          : new Date(newStart.getTime() + durationMs);
+        event.setTime(newStart, newEnd);
+      } else if (data.new_end) {
+        event.setTime(oldStart, new Date(data.new_end));
+      }
+
+      if (data.reminder_minutes !== undefined && data.reminder_minutes !== null) {
+        applyReminder(event, data.reminder_minutes, null);
+      }
+
+      return jsonResponse(Object.assign({ ok: true }, eventJson(event)));
+    }
+
+    return jsonResponse({ ok: false, error: "Ação desconhecida: " + data.action });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
+
+function resolveEvent(cal, data) {
+  if (data.id) {
+    const event = CalendarApp.getEventById(String(data.id));
+    if (!event) {
+      throw new Error("Evento não encontrado para o id informado");
+    }
+    return event;
+  }
+
+  const title = String(data.title || "").trim();
+  if (!title || !data.start) {
+    throw new Error("Informe id ou title+start para localizar o evento");
+  }
+
+  const start = new Date(data.start);
+  const windowStart = new Date(start.getTime() - 60 * 1000);
+  const windowEnd = new Date(start.getTime() + 60 * 1000);
+  const matches = cal.getEvents(windowStart, windowEnd).filter(function (ev) {
+    return ev.getTitle().trim() === title &&
+      Math.abs(ev.getStartTime().getTime() - start.getTime()) < 60 * 1000;
+  });
+
+  if (matches.length === 0) {
+    throw new Error("Evento não encontrado para o título/início informado");
+  }
+  if (matches.length > 1) {
+    throw new Error("Mais de um evento corresponde a título+início; use o id");
+  }
+  return matches[0];
+}
+
+function applyReminder(event, minutes, fallback) {
+  let reminderMin;
+  if (minutes === null || minutes === undefined || minutes === "") {
+    reminderMin = fallback;
+  } else {
+    reminderMin = Number(minutes);
+  }
+
+  if (reminderMin === null || reminderMin === undefined || isNaN(reminderMin)) {
+    return;
+  }
+
+  event.removeAllReminders();
+  if (reminderMin >= 0) {
+    event.addPopupReminder(reminderMin);
+  }
+}
+
+function eventJson(ev) {
+  const start = ev.getStartTime();
+  const end = ev.getEndTime();
+  return {
+    id: ev.getId(),
+    title: ev.getTitle(),
+    start: Utilities.formatDate(start, TIMEZONE, "dd/MM/yyyy HH:mm"),
+    end: Utilities.formatDate(end, TIMEZONE, "dd/MM/yyyy HH:mm"),
+    start_iso: start.toISOString(),
+    end_iso: end.toISOString(),
+    all_day: ev.isAllDayEvent(),
+    description: ev.getDescription() || ""
+  };
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

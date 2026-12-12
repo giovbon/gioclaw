@@ -82,12 +82,6 @@ var toolCatalog = []toolCatalogEntry{
 		ConfigKey:   "write_file",
 	},
 	{
-		Name:        "sqlite",
-		Description: "Create, query, and manage SQLite databases (.db files).",
-		Category:    "filesystem",
-		ConfigKey:   "sqlite",
-	},
-	{
 		Name:        "youtube_transcript",
 		Description: "Extract metadata and captions/transcripts from YouTube videos.",
 		Category:    "web",
@@ -319,8 +313,6 @@ func applyToolState(cfg *config.Config, toolName string, enabled bool) error {
 		cfg.Tools.ReadFile.Enabled = enabled
 	case "write_file":
 		cfg.Tools.WriteFile.Enabled = enabled
-	case "sqlite":
-		cfg.Tools.SQLite.Enabled = enabled
 	case "youtube_transcript":
 		cfg.Tools.YouTubeTranscript.Enabled = enabled
 	case "list_dir":

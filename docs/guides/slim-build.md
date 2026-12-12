@@ -2,7 +2,8 @@
 
 Este guia descreve a configuração usada neste fork pessoal. O objetivo é manter o
 **launcher/web console** para configuração, mas rodar o gateway com um binário menor,
-apenas com os canais realmente usados.
+apenas com os canais realmente usados. A imagem do launcher já contém os dois
+binários e inicia o gateway sozinha, então o deploy usa **uma única imagem**.
 
 ## O que muda
 
@@ -29,8 +30,8 @@ Resultado medido em `linux/arm64` com `CGO_ENABLED=0` e `-ldflags="-s -w"`:
 | `make build-minimal` | ~17 MB (alias; não há mais canais extras) |
 
 O contexto usa o gerenciador `legacy` (resumo/compressão de histórico). Não há
-mais SQLite de memória; o SQLite continua disponível para o dashboard do launcher
-e para a ferramenta `sqlite` do agente.
+mais SQLite de memória; o dashboard do launcher ainda usa SQLite internamente
+para autenticação, mas a ferramenta e a skill `sqlite` do agente foram removidas.
 
 ## Build local
 
@@ -49,20 +50,20 @@ O binário slim fica em `build/picoclaw-minimal`.
 
 ## Docker
 
-O arquivo `docker/docker-compose.slim.yml` sobe o gateway slim e, opcionalmente,
-o launcher para configuração:
+O arquivo `docker/docker-compose.slim.yml` sobe **um único container**: o launcher
+(interface web), que também inicia o gateway.
 
 ```bash
 cd docker
 cp .env.example .env
-# edite .env: NOTEDISCOVERY_API_KEY e, se quiser, NOTEDISCOVERY_URL
+# edite .env: TZ e, se for usar Telegram/MQTT, os tokens/canais
 
-# Gateway (Telegram + MQTT)
 docker compose -f docker-compose.slim.yml up -d --build
-
-# Gateway + interface web em http://localhost:18800
-docker compose -f docker-compose.slim.yml --profile launcher up -d --build
+# UI em http://localhost:18800
 ```
+
+Para o `notediscovery` write-only, monte a pasta de entrada do noteclaw no
+workspace do picoclaw (veja a seção de extração/PKM abaixo).
 
 Para usar os dados em um diretório específico do SSD:
 
@@ -170,25 +171,6 @@ Ações disponíveis:
 - `mailboxes` — lista pastas
 - `send` — envia texto puro (`to`, `cc`, `bcc`, `subject_send`, `body`)
 
-### Banco de Dados SQLite (.db)
-
-O agente tem suporte completo para criar e manipular arquivos SQLite (`.db`), tanto
-via ferramenta nativa quanto via CLI no container:
-
-1. **Ferramenta nativa `sqlite`:** Permite que o LLM crie arquivos `.db` automaticamente,
-   execute DDL/DML e faça consultas que retornam arrays JSON estruturados:
-   - `action: "execute"`: executa `CREATE TABLE`, `INSERT`, `UPDATE`, `DELETE`, etc. Cria o arquivo `.db` e diretórios automaticamente se não existirem.
-   - `action: "query"`: executa `SELECT` e retorna JSON.
-   - `action: "tables"`: lista as tabelas do banco.
-   - `action: "schema"`: inspeciona o DDL de uma tabela ou do banco inteiro.
-
-2. **CLI `sqlite3`, `bash` e `jq` no container:** A imagem Docker já inclui `sqlite3`, `bash`, `jq`, `tmux` e `curl`. O agente pode encadear comandos no terminal via ferramenta `exec`:
-   - Baixar e importar: `curl ... | jq ... | sqlite3 banco.db ".import ..."`
-   - Backup a quente: `sqlite3 banco.db ".backup backup.db"`
-   - Exportação: `sqlite3 -json banco.db "SELECT ..."`
-
-3. **Skill `workspace/skills/sqlite/`:** O agente possui instruções nativas de boas práticas (como habilitar modo WAL via `PRAGMA journal_mode=WAL;`, índices e transações).
-
 Notas de segurança:
 
 - O conteúdo de e-mails é marcado como dado não confiável no resultado da tool.
@@ -208,7 +190,7 @@ O compose já adiciona `extra_hosts: host.docker.internal:host-gateway`.
 
 ### Interface web
 
-O launcher continua disponível no profile `launcher`. Ele gerencia o processo do
+O launcher é o próprio serviço `picoclaw` do compose. Ele gerencia o processo do
 gateway e serve a UI em `http://localhost:18800`. Não exponha essa porta na
 internet sem token e proxy/TLS.
 
@@ -220,34 +202,34 @@ Duas skills novas acompanham o workspace:
   `youtube_transcript` para legendas do YouTube. O texto limpo é salvo em
   `workspace/extracts/YYYY-MM-DD-slug.md` e resumido no chat; o transcript bruto
   não é despejado na conversa.
-- **`notediscovery`**: lê, busca, cria e acrescenta notas no
-  [NoteDiscovery](https://github.com/gamosoft/NoteDiscovery) via **API REST**
-  (`curl` + `jq`), sem MCP e sem Python.
+- **`notediscovery`**: **write-only**. Salva imports do agente como Markdown em
+  `cloud-inbox/`, que é um bind mount para `noteclaw/data/Inbox/Cloud`. A skill
+  não lê, não busca, não move e não apaga notas existentes. O picoclaw **não**
+  recebe a URL nem a API key do noteclaw; a chave fica apenas no serviço
+  `noteclaw`.
 
-Variáveis usadas pela skill do NoteDiscovery:
+No compose, o serviço `picoclaw` precisa de um volume assim:
 
 ```yaml
-environment:
-  NOTEDISCOVERY_URL: https://noteclaw.giobon.uk
-  NOTEDISCOVERY_API_KEY: ""   # preencha se a autenticação estiver ativa
+volumes:
+  - ./noteclaw/data/Inbox/Cloud:/root/.picoclaw/workspace/cloud-inbox
 ```
 
-Se o NoteDiscovery estiver no mesmo compose, troque a URL pelo nome do serviço
-(ex.: `http://notediscovery:8000`). A chave deve ser a mesma configurada no
-NoteDiscovery em `authentication.api_key` (ou `AUTHENTICATION_API_KEY`).
+O agente grava `cloud-inbox/YYYY-MM-DD-slug.md`; o NoteDiscovery indexa o
+arquivo. Depois o usuário revisa e organiza a nota na interface do NoteDiscovery.
 
-No `noteclaw` atual, `/health` responde sem chave, mas `/api/*` retorna
-`Not authenticated` enquanto `NOTEDISCOVERY_API_KEY` estiver vazio. Pegue a chave
-no `config.yaml` do noteclaw (ou na variável `AUTHENTICATION_API_KEY`) e coloque
-em `docker/.env`.
+> **Write-only de verdade:** sem a API key e sem o volume do vault inteiro, o
+> agente não consegue ler as notas existentes. O conteúdo que ele salva continua
+> indo para o modelo (Gemini free) — use apenas para informação externa que você
+> controla.
 
 ## Operação
 
 - Healthcheck: `GET http://127.0.0.1:18790/health`
 - Logs do container com rotação (`10 MB`, 3 arquivos)
 - `restart: unless-stopped` e `init: true`
-- Backup: pare o container ou use `sqlite3 .backup`/`tar` do diretório `data/`
-  em um cron do host. O workspace e o `config.json` são os dados importantes.
+- Backup: pare o container ou use `tar` do diretório `data/` em um cron do host.
+  O workspace e o `config.json` são os dados importantes.
 
 ## Troubleshooting
 

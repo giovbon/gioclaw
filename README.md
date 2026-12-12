@@ -9,13 +9,13 @@ roda neste servidor: **Telegram**, **MQTT** e o canal interno do launcher.
 - **Provedores:** Gemini nativo, OpenAI-compatible (OpenRouter, DeepSeek, Groq,
   Ollama, LiteLLM etc.) e os demais protocolos HTTP do upstream.
 - **Ferramentas:** arquivos, `exec`, `web_search`, `web_fetch`, `youtube_transcript`,
-  `cron`, `message`, `send_file`, `notify` (ntfy), `email` (IMAP/SMTP), `sqlite` e skills.
+  `cron`, `message`, `send_file`, `notify` (ntfy), `email` (IMAP/SMTP) e skills.
 - **Skills de conteúdo:** `web-extract` (artigos + legendas do YouTube, salvas em
-  Markdown) e `notediscovery` (PKM via API REST, sem MCP).
-- **Runtime Docker:** Alpine com `curl`, `bash`, `jq`, `sqlite`, `tmux`, `ca-certificates`
+  Markdown) e `notediscovery` (salva imports no `Inbox/Cloud` do PKM, write-only).
+- **Runtime Docker:** Alpine com `curl`, `bash`, `jq`, `tmux`, `ca-certificates`
   e `tzdata`.
-- **Interface web:** launcher para configuração em `http://localhost:18800`
-  (profile `launcher` do compose).
+- **Interface web:** launcher em `http://localhost:18800`; o mesmo container
+  inicia o gateway automaticamente (imagem única).
 
 Foram removidos os canais não usados (Discord, Slack, WhatsApp, Feishu, WeCom,
 Weixin, QQ, Matrix, LINE, IRC, VK, OneBot, DeltaChat, MaixCam e Teams), ferramentas
@@ -41,15 +41,18 @@ Tamanho típico: **~17 MB** (ARM64, stripped).
 
 ## Docker
 
+Imagem única: o launcher já contém o gateway e a interface web, e inicia o
+gateway sozinho no mesmo container.
+
 ```bash
 cd docker
 docker compose -f docker-compose.slim.yml up -d --build
-# com interface web:
-docker compose -f docker-compose.slim.yml --profile launcher up -d --build
+# UI em http://localhost:18800
 ```
 
 O workflow `.github/workflows/docker.yml` compila `linux/amd64` + `linux/arm64` e
-publica no Docker Hub em pushes para `main`, tags `v*` e execução manual.
+publica **uma única imagem** (`latest` e `launcher`) no Docker Hub em pushes para
+`main`, tags `v*` e execução manual.
 
 ### Secrets do GitHub
 

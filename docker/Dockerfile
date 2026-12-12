@@ -1,9 +1,13 @@
+# Gateway-only image (legacy).
+# CI no longer publishes this image: the launcher image
+# (docker/Dockerfile.launcher) already contains this binary and starts the
+# gateway automatically. Keep this file only for advanced/manual use.
 # ============================================================
 # Stage 1: Build the picoclaw binary
 # ============================================================
 FROM golang:1.25-alpine AS builder
 
-# Default to minimal (Telegram + MQTT only, no SQLite/heavy modules).
+# Default to minimal (Telegram + MQTT only, no heavy modules).
 # Override with GO_BUILD_TAGS=goolm,stdjson if you need all channels.
 ARG GO_BUILD_TAGS=minimal,goolm,stdjson
 
@@ -24,7 +28,7 @@ RUN make build GO_BUILD_TAGS="${GO_BUILD_TAGS}"
 # ============================================================
 FROM alpine:3.23
 
-RUN apk add --no-cache ca-certificates tzdata curl bash jq sqlite tmux
+RUN apk add --no-cache ca-certificates tzdata curl bash jq tmux
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
