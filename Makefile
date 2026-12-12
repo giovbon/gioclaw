@@ -36,8 +36,8 @@ GO?=go
 WEB_GO?=$(GO)
 CGO_ENABLED?=0
 GO_BUILD_TAGS?=goolm,stdjson
-GOFLAGS?=-v -tags $(GO_BUILD_TAGS)
-MINIMAL_GOFLAGS?=-v -tags $(GO_BUILD_TAGS),minimal
+GOFLAGS?=-v $(if $(strip $(GO_BUILD_TAGS)),-tags $(strip $(GO_BUILD_TAGS)))
+MINIMAL_GOFLAGS?=-v $(if $(strip $(GO_BUILD_TAGS)),-tags $(strip $(GO_BUILD_TAGS))$(comma)minimal,-tags minimal)
 GOCACHE?=$(shell $(GO) env GOCACHE)
 GOMODCACHE?=$(shell $(GO) env GOMODCACHE)
 GOTOOLCHAIN?=local
@@ -49,7 +49,7 @@ comma:=,
 empty:=
 space:=$(empty) $(empty)
 GO_BUILD_TAGS_NO_GOOLM:=$(subst $(space),$(comma),$(strip $(filter-out goolm,$(subst $(comma),$(space),$(GO_BUILD_TAGS)))))
-GOFLAGS_NO_GOOLM?=-v -tags $(GO_BUILD_TAGS_NO_GOOLM)
+GOFLAGS_NO_GOOLM?=-v $(if $(strip $(GO_BUILD_TAGS_NO_GOOLM)),-tags $(strip $(GO_BUILD_TAGS_NO_GOOLM)))
 
 # Patch MIPS LE ELF e_flags (offset 36) for NaN2008-only kernels (e.g. Ingenic X2600).
 #

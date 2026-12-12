@@ -17,7 +17,7 @@ RUN go mod download
 
 # Copy source and build
 COPY . .
-RUN make build GO_BUILD_TAGS=$(GO_BUILD_TAGS)
+RUN make build GO_BUILD_TAGS="${GO_BUILD_TAGS}"
 
 # ============================================================
 # Stage 2: Minimal runtime image

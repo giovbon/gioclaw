@@ -39,7 +39,7 @@ COPY . .
 COPY --from=frontend /src/web/backend/dist web/backend/dist
 
 # Build picoclaw binary (includes go generate)
-RUN make build GO_BUILD_TAGS=$(GO_BUILD_TAGS)
+RUN make build GO_BUILD_TAGS="${GO_BUILD_TAGS}"
 
 # Build picoclaw-launcher binary (frontend already built in stage 1)
 # Mirror ldflags from web/Makefile to inject version metadata
