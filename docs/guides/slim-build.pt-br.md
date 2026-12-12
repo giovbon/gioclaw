@@ -6,35 +6,36 @@ apenas com os canais realmente usados.
 
 ## O que muda
 
-O build padrão continua igual: todos os canais e provedores do upstream são
-compilados. O build `minimal` liga apenas:
+Este fork foi fisicamente reduzido aos canais realmente usados:
 
-- `telegram`
-- `mqtt`
+- `telegram` (chat principal)
+- `mqtt` (sensores/ESP32)
+- `pico` (canal WebSocket interno do launcher, não é canal externo)
 
-O código dos demais canais continua no repositório, então o launcher e a interface
-web continuam funcionando. A diferença é que o binário do gateway não linka os SDKs
-desses canais.
+Foram removidos do repositório os canais Discord, Slack, WhatsApp, Feishu, WeCom,
+Weixin, QQ, Matrix, LINE, IRC, VK, OneBot, DeltaChat, MaixCam e Teams, além de
+ferramentas de hardware (I2C/SPI/serial), detecção de dispositivos USB,
+auto-update, memória de longo prazo (`pkg/seahorse`) e o benchmark `membench`.
+O launcher/interface web continua funcionando.
 
 Resultado medido em `linux/arm64` com `CGO_ENABLED=0` e `-ldflags="-s -w"`:
 
 | Build | Tamanho |
 |---|---:|
-| padrão | ~34 MB |
-| `-tags minimal` | ~23 MB |
+| `make build` | ~23 MB |
+| `make build-minimal` | ~23 MB (alias; não há mais canais extras) |
 
-O build `minimal` também deixa de linkar a memória de longo prazo (`pkg/seahorse`,
-SQLite). O contexto continua funcionando com o gerenciador `legacy` (resumo e
-compressão de histórico). Se um dia quiser a memória de longo prazo, use o build
-padrão (sem a tag `minimal`); os arquivos do seahorse usam `//go:build !minimal`.
+O contexto usa o gerenciador `legacy` (resumo/compressão de histórico). Não há
+mais SQLite de memória; o SQLite continua disponível para o dashboard do launcher
+e para a ferramenta `sqlite` do agente.
 
 ## Build local
 
 ```bash
-# Gateway completo (comportamento upstream)
+# Gateway padrão (Telegram + MQTT + pico interno)
 make build
 
-# Gateway apenas com Telegram + MQTT
+# Alias mantido para compatibilidade
 make build-minimal
 
 # Launcher/web console (continua completo)
@@ -216,20 +217,15 @@ internet sem token e proxy/TLS.
 
 ## Troubleshooting
 
-**`factory not registered` ao habilitar um canal**
+**Canal antigo habilitado no `config.json`**
 
-O binário slim só registra Telegram e MQTT. Use o build padrão ou adicione o canal
-em `pkg/gateway/channels_minimal.go`.
+Este build só compila Telegram, MQTT e o canal interno `pico`. Se um config
+antigo ainda habilita Discord/Slack/etc., o gateway registra um aviso no startup
+(`Enabled channel ... is not compiled into this build`) e ignora o canal. Para
+readicionar um canal, restaure o pacote correspondente e o import em
+`pkg/gateway/gateway.go`.
 
-**Erro de compilação do `libolm`/`olm.h`**
+**A UI do launcher mostra apenas Telegram e MQTT**
 
-Sempre compile com as tags padrão do projeto:
-
-```bash
-go build -tags goolm,stdjson ./cmd/picoclaw
-```
-
-**O launcher mostra canais que o gateway slim não suporta**
-
-Isso é esperado: a UI é completa. Para configurar outro canal, use o build padrão
-(`make build`) ou compile o gateway com a tag `minimal` removida.
+Isso é intencional: o catálogo de canais do backend reflete apenas os canais
+compilados neste fork.

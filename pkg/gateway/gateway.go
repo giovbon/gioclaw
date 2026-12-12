@@ -383,6 +383,33 @@ func createStartupProvider(
 	return provider, modelID, nil
 }
 
+// warnUnsupportedChannels reports enabled channels whose type has no factory
+// compiled into this build. Without this, the channel is silently skipped and
+// users only see the misleading "No channels enabled" warning.
+func warnUnsupportedChannels(cfg *config.Config) {
+	registered := make(map[string]struct{})
+	for _, name := range channels.GetRegisteredFactoryNames() {
+		registered[name] = struct{}{}
+	}
+	for name, bc := range cfg.Channels {
+		if bc == nil || !bc.Enabled {
+			continue
+		}
+		typ := bc.Type
+		if typ == "" {
+			typ = name
+		}
+		if _, ok := registered[typ]; ok {
+			continue
+		}
+		logger.WarnCF("gateway", "Enabled channel is not compiled into this build", map[string]any{
+			"channel": name,
+			"type":    typ,
+		})
+		fmt.Printf("⚠ Channel %q is enabled but type %q is not available in this build\n", name, typ)
+	}
+}
+
 func setupAndStartServices(
 	cfg *config.Config,
 	agentLoop *agent.AgentLoop,
@@ -430,6 +457,8 @@ func setupAndStartServices(
 	if fms, ok := runningServices.MediaStore.(*media.FileMediaStore); ok {
 		fms.Start()
 	}
+
+	warnUnsupportedChannels(cfg)
 
 	runningServices.ChannelManager, err = channels.NewManager(
 		cfg,
@@ -670,6 +699,7 @@ func restartServices(
 
 	al.SetChannelManager(runningServices.ChannelManager)
 
+	warnUnsupportedChannels(cfg)
 	if err = runningServices.ChannelManager.Reload(context.Background(), cfg); err != nil {
 		return fmt.Errorf("error reload channels: %w", err)
 	}
