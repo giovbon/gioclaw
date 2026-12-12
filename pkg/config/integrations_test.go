@@ -86,3 +86,12 @@ func TestLoadConfigNotifyEnvOverride(t *testing.T) {
 	assert.Equal(t, "from-env", cfg.Tools.Notify.Topic)
 	assert.Equal(t, "imap.env", cfg.Tools.Email.IMAP.Host)
 }
+
+func TestDefaultChannelsOnlyCompiledChannels(t *testing.T) {
+	cfg := DefaultConfig()
+	names := make([]string, 0, len(cfg.Channels))
+	for name := range cfg.Channels {
+		names = append(names, name)
+	}
+	assert.ElementsMatch(t, []string{"telegram", "mqtt", "pico"}, names)
+}

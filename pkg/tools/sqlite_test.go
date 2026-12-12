@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -102,4 +103,38 @@ fi
 	})
 	assert.False(t, res.IsError)
 	assert.Equal(t, "CREATE TABLE users (id INT, name TEXT);", res.ForLLM)
+}
+
+func TestSQLiteToolRealDatabase(t *testing.T) {
+	if _, err := exec.LookPath("sqlite3"); err != nil {
+		t.Skip("sqlite3 binary not available")
+	}
+	ws := t.TempDir()
+	tool := NewSQLiteTool(ws, true, nil)
+
+	res := tool.Execute(context.Background(), map[string]any{
+		"action": "execute",
+		"path":   "data/app.db",
+		"query":  "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO users (name) VALUES ('alice'), ('bob');",
+	})
+	require.False(t, res.IsError, res.ForLLM)
+
+	res = tool.Execute(context.Background(), map[string]any{
+		"action": "query",
+		"path":   "data/app.db",
+		"query":  "SELECT name FROM users ORDER BY id;",
+	})
+	require.False(t, res.IsError, res.ForLLM)
+	assert.JSONEq(t, `[{"name":"alice"},{"name":"bob"}]`, res.ForLLM)
+
+	res = tool.Execute(context.Background(), map[string]any{
+		"action": "tables",
+		"path":   "data/app.db",
+	})
+	require.False(t, res.IsError, res.ForLLM)
+	assert.Contains(t, res.ForLLM, "users")
+
+	// The .db file and parent directory must have been created.
+	_, err := os.Stat(filepath.Join(ws, "data", "app.db"))
+	assert.NoError(t, err)
 }

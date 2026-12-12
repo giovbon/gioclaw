@@ -1,21 +1,6 @@
 # User
-
-Information about the user goes here.
-
-## Preferences
-
-- Communication style: (casual/formal)
-- Timezone: (your timezone)
-- Language: (your preferred language)
-
-## Personal Information
-
-- Name: (optional)
-- Location: (optional)
-- Occupation: (optional)
-
-## Learning Goals
-
-- What the user wants to learn from AI
-- Preferred interaction style
-- Areas of interest
+- Name: Giovani
+- Location: São Paulo, BR (America/Sao_Paulo)
+- Role: University professor
+- Stack: Linux/ARM64 (Armbian), Go, Python, Docker, SQLite, Markdown PKM
+- Workspace: /root/.picoclaw/workspace (SSD)

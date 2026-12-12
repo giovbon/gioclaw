@@ -348,21 +348,11 @@ func TestHandlePatchConfig_NormalizesStringChannelArrayFields(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
 		"channel_list": {
-			"pico": {
-				"type": "pico",
-				"allow_from": " ou_a\u200b，\u2060ou_b\tou_c\u202e，ou_a ",
+			"telegram": {
+				"type": "telegram",
+				"allow_from": " 123\u200b，\u2060456\t789\u202e，123 ",
 				"group_trigger": {
 					"prefixes": "/，!;\n?，/"
-				},
-				"settings": {
-					"allow_origins": "https://a.example.com，http://localhost:5173，https://a.example.com"
-				}
-			},
-			"irc": {
-				"type": "irc",
-				"settings": {
-					"channels": "#ops,\n#dev,\n#ops",
-					"request_caps": "multi-prefix，echo-message\tbatch，multi-prefix"
 				}
 			}
 		}
@@ -372,12 +362,7 @@ func TestHandlePatchConfig_NormalizesStringChannelArrayFields(t *testing.T) {
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
-		t.Fatalf(
-			"PATCH /api/config status = %d, want %d, body=%s",
-			rec.Code,
-			http.StatusOK,
-			rec.Body.String(),
-		)
+		t.Fatalf("PATCH /api/config status = %d, want %d, body=%s", rec.Code, http.StatusOK, rec.Body.String())
 	}
 
 	cfg, err := config.LoadConfig(configPath)
@@ -385,59 +370,18 @@ func TestHandlePatchConfig_NormalizesStringChannelArrayFields(t *testing.T) {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
 
-	picoChannel := cfg.Channels[config.ChannelPico]
-	if len(picoChannel.AllowFrom) != 3 ||
-		picoChannel.AllowFrom[0] != "ou_a" ||
-		picoChannel.AllowFrom[1] != "ou_b" ||
-		picoChannel.AllowFrom[2] != "ou_c" {
-		t.Fatalf(
-			"pico allow_from = %#v, want [\"ou_a\", \"ou_b\", \"ou_c\"]",
-			picoChannel.AllowFrom,
-		)
+	telegramChannel := cfg.Channels[config.ChannelTelegram]
+	if len(telegramChannel.AllowFrom) != 3 ||
+		telegramChannel.AllowFrom[0] != "123" ||
+		telegramChannel.AllowFrom[1] != "456" ||
+		telegramChannel.AllowFrom[2] != "789" {
+		t.Fatalf("telegram allow_from = %#v, want [\"123\", \"456\", \"789\"]", telegramChannel.AllowFrom)
 	}
-	if len(picoChannel.GroupTrigger.Prefixes) != 3 ||
-		picoChannel.GroupTrigger.Prefixes[0] != "/" ||
-		picoChannel.GroupTrigger.Prefixes[1] != "!;" ||
-		picoChannel.GroupTrigger.Prefixes[2] != "?" {
-		t.Fatalf(
-			"pico group_trigger.prefixes = %#v, want [\"/\", \"!;\", \"?\"]",
-			picoChannel.GroupTrigger.Prefixes,
-		)
-	}
-
-	decoded, err := picoChannel.GetDecoded()
-	if err != nil {
-		t.Fatalf("GetDecoded() pico error = %v", err)
-	}
-	picoCfg := decoded.(*config.PicoSettings)
-	if len(picoCfg.AllowOrigins) != 2 ||
-		picoCfg.AllowOrigins[0] != "https://a.example.com" ||
-		picoCfg.AllowOrigins[1] != "http://localhost:5173" {
-		t.Fatalf(
-			"pico allow_origins = %#v, want [\"https://a.example.com\", \"http://localhost:5173\"]",
-			picoCfg.AllowOrigins,
-		)
-	}
-
-	ircChannel := cfg.Channels[config.ChannelIRC]
-	decoded, err = ircChannel.GetDecoded()
-	if err != nil {
-		t.Fatalf("GetDecoded() irc error = %v", err)
-	}
-	ircCfg := decoded.(*config.IRCSettings)
-	if len(ircCfg.Channels) != 2 ||
-		ircCfg.Channels[0] != "#ops" ||
-		ircCfg.Channels[1] != "#dev" {
-		t.Fatalf("irc channels = %#v, want [\"#ops\", \"#dev\"]", ircCfg.Channels)
-	}
-	if len(ircCfg.RequestCaps) != 3 ||
-		ircCfg.RequestCaps[0] != "multi-prefix" ||
-		ircCfg.RequestCaps[1] != "echo-message" ||
-		ircCfg.RequestCaps[2] != "batch" {
-		t.Fatalf(
-			"irc request_caps = %#v, want [\"multi-prefix\", \"echo-message\", \"batch\"]",
-			ircCfg.RequestCaps,
-		)
+	if len(telegramChannel.GroupTrigger.Prefixes) != 3 ||
+		telegramChannel.GroupTrigger.Prefixes[0] != "/" ||
+		telegramChannel.GroupTrigger.Prefixes[1] != "!;" ||
+		telegramChannel.GroupTrigger.Prefixes[2] != "?" {
+		t.Fatalf("telegram group_trigger.prefixes = %#v, want [\"/\", \"!;\", \"?\"]", telegramChannel.GroupTrigger.Prefixes)
 	}
 }
 
@@ -524,10 +468,10 @@ func TestHandlePatchConfig_RejectsInvalidChannelArrayFields(t *testing.T) {
 			name: "object settings array",
 			body: `{
 				"channel_list": {
-					"irc": {
-						"type": "irc",
-						"settings": {
-							"channels": {"name": "#ops"}
+					"telegram": {
+						"type": "telegram",
+						"group_trigger": {
+							"prefixes": {"bad": true}
 						}
 					}
 				}
@@ -585,7 +529,7 @@ func TestHandlePatchConfig_RejectsNegativeStreamingDeliveryValues(t *testing.T) 
 
 	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
 		"channel_list": {
-			"pico": {
+			"telegram": {
 				"settings": {
 					"streaming": {
 						"enabled": true,
@@ -623,16 +567,14 @@ func TestHandlePatchConfig_ClearingAllowFromDoesNotLeaveEmptyStringItem(t *testi
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	feishuChannel := cfg.Channels[config.ChannelFeishu]
-	feishuChannel.Enabled = true
-	feishuChannel.AllowFrom = config.FlexibleStringSlice{"ou_existing_user"}
-	decoded, err := feishuChannel.GetDecoded()
+	telegramChannel := cfg.Channels[config.ChannelTelegram]
+	telegramChannel.Enabled = true
+	telegramChannel.AllowFrom = config.FlexibleStringSlice{"123"}
+	decoded, err := telegramChannel.GetDecoded()
 	if err != nil {
 		t.Fatalf("GetDecoded() error = %v", err)
 	}
-	feishuCfg := decoded.(*config.FeishuSettings)
-	feishuCfg.AppID = "cli_existing_app"
-	feishuCfg.AppSecret = *config.NewSecureString("existing-secret")
+	decoded.(*config.TelegramSettings).Token = *config.NewSecureString("existing-secret")
 	if err = config.SaveConfig(configPath, cfg); err != nil {
 		t.Fatalf("SaveConfig() error = %v", err)
 	}
@@ -643,12 +585,9 @@ func TestHandlePatchConfig_ClearingAllowFromDoesNotLeaveEmptyStringItem(t *testi
 
 	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
 		"channel_list": {
-			"feishu": {
+			"telegram": {
 				"enabled": true,
-				"allow_from": "",
-				"settings": {
-					"app_id": "cli_existing_app"
-				}
+				"allow_from": ""
 			}
 		}
 	}`))
@@ -657,21 +596,16 @@ func TestHandlePatchConfig_ClearingAllowFromDoesNotLeaveEmptyStringItem(t *testi
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
-		t.Fatalf(
-			"PATCH /api/config status = %d, want %d, body=%s",
-			rec.Code,
-			http.StatusOK,
-			rec.Body.String(),
-		)
+		t.Fatalf("PATCH /api/config status = %d, want %d, body=%s", rec.Code, http.StatusOK, rec.Body.String())
 	}
 
 	cfg, err = config.LoadConfig(configPath)
 	if err != nil {
 		t.Fatalf("LoadConfig() error = %v", err)
 	}
-	feishuChannel = cfg.Channels[config.ChannelFeishu]
-	if len(feishuChannel.AllowFrom) != 0 {
-		t.Fatalf("feishu allow_from = %#v, want empty slice", feishuChannel.AllowFrom)
+	telegramChannel = cfg.Channels[config.ChannelTelegram]
+	if len(telegramChannel.AllowFrom) != 0 {
+		t.Fatalf("telegram allow_from = %#v, want empty slice", telegramChannel.AllowFrom)
 	}
 
 	configData, err := os.ReadFile(configPath)
@@ -679,10 +613,7 @@ func TestHandlePatchConfig_ClearingAllowFromDoesNotLeaveEmptyStringItem(t *testi
 		t.Fatalf("ReadFile(configPath) error = %v", err)
 	}
 	if strings.Contains(string(configData), `"allow_from": [""]`) {
-		t.Fatalf(
-			"config file should not contain empty-string allow_from item: %s",
-			string(configData),
-		)
+		t.Fatalf("config file should not contain empty-string allow_from item: %s", string(configData))
 	}
 }
 
@@ -759,14 +690,14 @@ func TestHandlePatchConfig_CreatesMissingChannelWithTypeAndSecret(t *testing.T) 
 	}
 }
 
-// setupPicoEnabledEnv creates a test environment with Pico channel enabled and
+// setupTelegramEnabledEnv creates a test environment with Pico channel enabled and
 // its token stored only in .security.yml (not in the JSON payload).
-func setupPicoEnabledEnv(t *testing.T) (string, func()) {
+func setupTelegramEnabledEnv(t *testing.T) (string, func()) {
 	t.Helper()
 
 	tmp := t.TempDir()
 	oldHome := os.Getenv("HOME")
-	oldPicoHome := os.Getenv("PICOCLAW_HOME")
+	oldTelegramHome := os.Getenv("PICOCLAW_HOME")
 
 	if err := os.Setenv("HOME", tmp); err != nil {
 		t.Fatalf("set HOME: %v", err)
@@ -782,14 +713,14 @@ func setupPicoEnabledEnv(t *testing.T) (string, func()) {
 		APIKeys:   config.SimpleSecureStrings("sk-default"),
 	}}
 	cfg.Agents.Defaults.ModelName = "custom-default"
-	bc := cfg.Channels["pico"]
+	bc := cfg.Channels[config.ChannelTelegram]
 	decoded, err := bc.GetDecoded()
 	if err != nil {
 		t.Fatalf("GetDecoded() error = %v", err)
 	}
-	picoCfg := decoded.(*config.PicoSettings)
+	telegramCfg := decoded.(*config.TelegramSettings)
 	bc.Enabled = true
-	picoCfg.Token = *config.NewSecureString("test-pico-token")
+	telegramCfg.Token = *config.NewSecureString("test-telegram-token")
 
 	configPath := filepath.Join(tmp, "config.json")
 	if err := config.SaveConfig(configPath, cfg); err != nil {
@@ -798,24 +729,24 @@ func setupPicoEnabledEnv(t *testing.T) (string, func()) {
 
 	cleanup := func() {
 		_ = os.Setenv("HOME", oldHome)
-		if oldPicoHome == "" {
+		if oldTelegramHome == "" {
 			_ = os.Unsetenv("PICOCLAW_HOME")
 		} else {
-			_ = os.Setenv("PICOCLAW_HOME", oldPicoHome)
+			_ = os.Setenv("PICOCLAW_HOME", oldTelegramHome)
 		}
 	}
 	return configPath, cleanup
 }
 
-func TestHandleUpdateConfig_SucceedsWhenPicoTokenInSecurityOnly(t *testing.T) {
-	configPath, cleanup := setupPicoEnabledEnv(t)
+func TestHandleUpdateConfig_SucceedsWhenTelegramTokenInSecurityOnly(t *testing.T) {
+	configPath, cleanup := setupTelegramEnabledEnv(t)
 	defer cleanup()
 
 	h := NewHandler(configPath)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
-	// PUT request with pico enabled but no token in JSON — token is in .security.yml
+	// PUT request with telegram enabled but no token in JSON — token is in .security.yml
 	req := httptest.NewRequest(http.MethodPut, "/api/config", bytes.NewBufferString(`{
 		"version": 1,
 		"agents": {
@@ -824,13 +755,9 @@ func TestHandleUpdateConfig_SucceedsWhenPicoTokenInSecurityOnly(t *testing.T) {
 				"model_name": "custom-default"
 			}
 		},
-		"channels": {
-			"pico": {
-				"enabled": true,
-				"ping_interval": 30,
-				"read_timeout": 60,
-				"write_timeout": 10,
-				"max_connections": 100
+		"channel_list": {
+			"telegram": {
+				"enabled": true
 			}
 		},
 		"model_list": [
@@ -855,15 +782,15 @@ func TestHandleUpdateConfig_SucceedsWhenPicoTokenInSecurityOnly(t *testing.T) {
 	}
 }
 
-func TestHandlePatchConfig_SucceedsWhenPicoTokenInSecurityOnly(t *testing.T) {
-	configPath, cleanup := setupPicoEnabledEnv(t)
+func TestHandlePatchConfig_SucceedsWhenTelegramTokenInSecurityOnly(t *testing.T) {
+	configPath, cleanup := setupTelegramEnabledEnv(t)
 	defer cleanup()
 
 	h := NewHandler(configPath)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 
-	// PATCH request changing an unrelated field — pico token still in .security.yml
+	// PATCH request changing an unrelated field — telegram token still in .security.yml
 	req := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewBufferString(`{
 		"gateway": {
 			"log_level": "info"
@@ -1351,7 +1278,7 @@ func TestApplyConfigSecretsFromMap_MultipleChannels(t *testing.T) {
 	cfg := config.DefaultConfig()
 
 	// Setup telegram
-	bc := cfg.Channels["telegram"]
+	bc := cfg.Channels[config.ChannelTelegram]
 	bc.Enabled = true
 	decoded, err := bc.GetDecoded()
 	if err != nil {
@@ -1360,15 +1287,15 @@ func TestApplyConfigSecretsFromMap_MultipleChannels(t *testing.T) {
 	tgCfg := decoded.(*config.TelegramSettings)
 	tgCfg.Token = *config.NewSecureString("old-telegram-token")
 
-	// Setup discord
-	bc = cfg.Channels["discord"]
+	// Setup mqtt
+	bc = cfg.Channels[config.ChannelMQTT]
 	bc.Enabled = true
 	decoded, err = bc.GetDecoded()
 	if err != nil {
-		t.Fatalf("GetDecoded() discord error = %v", err)
+		t.Fatalf("GetDecoded() mqtt error = %v", err)
 	}
-	discCfg := decoded.(*config.DiscordSettings)
-	discCfg.Token = *config.NewSecureString("old-discord-token")
+	mqttCfg := decoded.(*config.MQTTSettings)
+	mqttCfg.Password = *config.NewSecureString("old-mqtt-password")
 
 	raw := map[string]any{
 		"channel_list": map[string]any{
@@ -1378,10 +1305,10 @@ func TestApplyConfigSecretsFromMap_MultipleChannels(t *testing.T) {
 					"token": "new-telegram-token",
 				},
 			},
-			"discord": map[string]any{
+			"mqtt": map[string]any{
 				"enabled": true,
 				"settings": map[string]any{
-					"token": "new-discord-token",
+					"password": "new-mqtt-password",
 				},
 			},
 		},
@@ -1392,8 +1319,8 @@ func TestApplyConfigSecretsFromMap_MultipleChannels(t *testing.T) {
 	if got := tgCfg.Token.String(); got != "new-telegram-token" {
 		t.Fatalf("telegram token = %q, want %q", got, "new-telegram-token")
 	}
-	if got := discCfg.Token.String(); got != "new-discord-token" {
-		t.Fatalf("discord token = %q, want %q", got, "new-discord-token")
+	if got := mqttCfg.Password.String(); got != "new-mqtt-password" {
+		t.Fatalf("mqtt password = %q, want %q", got, "new-mqtt-password")
 	}
 }
 

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"runtime"
 	"strings"
 
 	"github.com/sipeed/picoclaw/pkg/config"
@@ -179,24 +178,6 @@ var toolCatalog = []toolCatalogEntry{
 		ConfigKey:   "spawn_status",
 	},
 	{
-		Name:        "i2c",
-		Description: "Interact with I2C hardware devices exposed on the host.",
-		Category:    "hardware",
-		ConfigKey:   "i2c",
-	},
-	{
-		Name:        "spi",
-		Description: "Interact with SPI hardware devices exposed on the host.",
-		Category:    "hardware",
-		ConfigKey:   "spi",
-	},
-	{
-		Name:        "serial",
-		Description: "Interact with serial ports exposed on the host.",
-		Category:    "hardware",
-		ConfigKey:   "serial",
-	},
-	{
 		Name:        "tool_search_tool_regex",
 		Description: "Discover hidden MCP tools by regex search when tool discovery is enabled.",
 		Category:    "discovery",
@@ -288,10 +269,6 @@ func buildToolSupport(cfg *config.Config) []toolSupportItem {
 			status, reasonCode = resolveDiscoveryToolSupport(cfg, cfg.Tools.MCP.Discovery.UseBM25)
 		case "web_search":
 			status, reasonCode = resolveWebSearchToolSupport(cfg)
-		case "i2c", "spi":
-			status, reasonCode = resolveHardwareToolSupport(cfg.Tools.IsToolEnabled(entry.ConfigKey))
-		case "serial":
-			status, reasonCode = resolveSerialToolSupport(cfg.Tools.IsToolEnabled(entry.ConfigKey))
 		default:
 			if cfg.Tools.IsToolEnabled(entry.ConfigKey) {
 				status = "enabled"
@@ -308,28 +285,6 @@ func buildToolSupport(cfg *config.Config) []toolSupportItem {
 		})
 	}
 	return items
-}
-
-func resolveHardwareToolSupport(enabled bool) (string, string) {
-	if !enabled {
-		return "disabled", ""
-	}
-	if runtime.GOOS != "linux" {
-		return "blocked", "requires_linux"
-	}
-	return "enabled", ""
-}
-
-func resolveSerialToolSupport(enabled bool) (string, string) {
-	if !enabled {
-		return "disabled", ""
-	}
-	switch runtime.GOOS {
-	case "linux", "darwin", "windows":
-		return "enabled", ""
-	default:
-		return "blocked", "requires_serial_platform"
-	}
 }
 
 func resolveDiscoveryToolSupport(cfg *config.Config, methodEnabled bool) (string, string) {
@@ -403,12 +358,6 @@ func applyToolState(cfg *config.Config, toolName string, enabled bool) error {
 			cfg.Tools.Spawn.Enabled = true
 			cfg.Tools.Subagent.Enabled = true
 		}
-	case "i2c":
-		cfg.Tools.I2C.Enabled = enabled
-	case "spi":
-		cfg.Tools.SPI.Enabled = enabled
-	case "serial":
-		cfg.Tools.Serial.Enabled = enabled
 	case "tool_search_tool_regex":
 		cfg.Tools.MCP.Discovery.UseRegex = enabled
 		if enabled {
