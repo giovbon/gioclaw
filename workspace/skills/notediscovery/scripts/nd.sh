@@ -12,7 +12,7 @@ method="$1"
 path="$2"
 shift 2
 
-base="${NOTEDISCOVERY_URL:-http://host.docker.internal:8000}"
+base="${NOTEDISCOVERY_URL:-https://noteclaw.giobon.uk}"
 base="${base%/}"
 case "$path" in
   /*) ;;

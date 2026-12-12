@@ -54,6 +54,8 @@ o launcher para configuração:
 
 ```bash
 cd docker
+cp .env.example .env
+# edite .env: NOTEDISCOVERY_API_KEY e, se quiser, NOTEDISCOVERY_URL
 
 # Gateway (Telegram + MQTT)
 docker compose -f docker-compose.slim.yml up -d --build
@@ -226,12 +228,18 @@ Variáveis usadas pela skill do NoteDiscovery:
 
 ```yaml
 environment:
-  NOTEDISCOVERY_URL: http://host.docker.internal:8000
+  NOTEDISCOVERY_URL: https://noteclaw.giobon.uk
   NOTEDISCOVERY_API_KEY: ""   # preencha se a autenticação estiver ativa
 ```
 
 Se o NoteDiscovery estiver no mesmo compose, troque a URL pelo nome do serviço
-(ex.: `http://notediscovery:8000`).
+(ex.: `http://notediscovery:8000`). A chave deve ser a mesma configurada no
+NoteDiscovery em `authentication.api_key` (ou `AUTHENTICATION_API_KEY`).
+
+No `noteclaw` atual, `/health` responde sem chave, mas `/api/*` retorna
+`Not authenticated` enquanto `NOTEDISCOVERY_API_KEY` estiver vazio. Pegue a chave
+no `config.yaml` do noteclaw (ou na variável `AUTHENTICATION_API_KEY`) e coloque
+em `docker/.env`.
 
 ## Operação
 

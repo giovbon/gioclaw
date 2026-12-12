@@ -15,12 +15,13 @@ Set these environment variables for the container (or edit the defaults below):
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `NOTEDISCOVERY_URL` | `http://host.docker.internal:8000` | Base URL of NoteDiscovery |
+| `NOTEDISCOVERY_URL` | `https://noteclaw.giobon.uk` | Base URL of NoteDiscovery |
 | `NOTEDISCOVERY_API_KEY` | empty | API key when authentication is enabled |
 
-If NoteDiscovery runs in the same Docker network, use its service name
-(e.g. `http://notediscovery:8000`). If it runs on the host, keep
-`host.docker.internal`.
+This fork is configured for **https://noteclaw.giobon.uk**. If NoteDiscovery runs
+in the same Docker network, you can override with its service name
+(e.g. `http://notediscovery:8000`); for a local instance use
+`http://host.docker.internal:8000`.
 
 Authentication header (only when the key is set):
 
@@ -60,12 +61,12 @@ sh skills/notediscovery/scripts/nd.sh GET "/api/stats"
 ### Search notes
 ```bash
 q=$(printf '%s' "kubernetes" | jq -sRr @uri)
-sh skills/notediscovery/scripts/nd.sh GET "/api/search?q=$q&limit=10"
+sh skills/notediscovery/scripts/nd.sh GET "/api/search?q=$q&limit=10" | jq '.results'
 ```
 
 ### List / read notes
 ```bash
-sh skills/notediscovery/scripts/nd.sh GET "/api/notes?limit=50"
+sh skills/notediscovery/scripts/nd.sh GET "/api/notes?limit=50" | jq '.notes'
 sh skills/notediscovery/scripts/nd.sh GET "/api/notes/Projects/alpha.md"
 ```
 
@@ -112,9 +113,9 @@ jq -n --arg p "Projects/alpha.md" --arg old "Deadline: março" --arg new "Deadli
 
 ### Tags and templates
 ```bash
-sh skills/notediscovery/scripts/nd.sh GET "/api/tags"
-sh skills/notediscovery/scripts/nd.sh GET "/api/tags/project"
-sh skills/notediscovery/scripts/nd.sh GET "/api/templates"
+sh skills/notediscovery/scripts/nd.sh GET "/api/tags" | jq '.tags'
+sh skills/notediscovery/scripts/nd.sh GET "/api/tags/project" | jq '.notes'
+sh skills/notediscovery/scripts/nd.sh GET "/api/templates" | jq '.templates' 
 jq -n --arg t "meeting-notes" --arg p "Meetings/2026-12-12-sync.md" \
   '{templateName:$t,notePath:$p}' | \
   sh skills/notediscovery/scripts/nd.sh POST "/api/templates/create-note" --data-binary @-
@@ -145,8 +146,10 @@ sh skills/notediscovery/scripts/nd.sh GET "/api/notes/Projects/alpha.md" | jq '.
 
 ## Error handling
 
-- `401/403`: API key missing or wrong — ask the user to set
-  `NOTEDISCOVERY_API_KEY`.
+- `401/403` or `{"detail":"Not authenticated"}`: API key missing or wrong. Ask
+  the user for `authentication.api_key` (or `AUTHENTICATION_API_KEY`) from the
+  deployed noteclaw and set `NOTEDISCOVERY_API_KEY`. The `/health` endpoint is
+  public and can be used to confirm connectivity without a key.
 - `404`: note/folder does not exist; list `/api/notes` or create the folder first.
 - `409` on save: read the note again and merge with the current `hash`.
 - Connection refused: check `NOTEDISCOVERY_URL` and whether the container can reach

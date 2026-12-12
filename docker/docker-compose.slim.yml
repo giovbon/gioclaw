@@ -17,7 +17,7 @@ services:
       PICOCLAW_AGENTS_DEFAULTS_WORKSPACE: /data/workspace
       PICOCLAW_GATEWAY_HOST: 127.0.0.1
       # NoteDiscovery PKM (skill notediscovery). Override if it runs elsewhere.
-      NOTEDISCOVERY_URL: ${NOTEDISCOVERY_URL:-http://host.docker.internal:8000}
+      NOTEDISCOVERY_URL: ${NOTEDISCOVERY_URL:-https://noteclaw.giobon.uk}
       NOTEDISCOVERY_API_KEY: ${NOTEDISCOVERY_API_KEY:-}
     volumes:
       - ./data:/data
