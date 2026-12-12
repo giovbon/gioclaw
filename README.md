@@ -12,7 +12,7 @@ roda neste servidor: **Telegram**, **MQTT** e o canal interno do launcher.
   `cron`, `message`, `send_file`, `notify` (ntfy), `email` (IMAP/SMTP), `sqlite` e skills.
 - **Skills de conteúdo:** `web-extract` (artigos + legendas do YouTube, salvas em
   Markdown) e `notediscovery` (PKM via API REST, sem MCP).
-- **Runtime Docker:** Alpine com `curl`, `bash`, `jq`, `sqlite`, `ca-certificates`
+- **Runtime Docker:** Alpine com `curl`, `bash`, `jq`, `sqlite`, `tmux`, `ca-certificates`
   e `tzdata`.
 - **Interface web:** launcher para configuração em `http://localhost:18800`
   (profile `launcher` do compose).

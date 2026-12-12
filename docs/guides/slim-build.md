@@ -182,7 +182,7 @@ via ferramenta nativa quanto via CLI no container:
    - `action: "tables"`: lista as tabelas do banco.
    - `action: "schema"`: inspeciona o DDL de uma tabela ou do banco inteiro.
 
-2. **CLI `sqlite3`, `bash` e `jq` no container:** A imagem Docker já inclui `sqlite3`, `bash`, `jq` e `curl`. O agente pode encadear comandos no terminal via ferramenta `exec`:
+2. **CLI `sqlite3`, `bash` e `jq` no container:** A imagem Docker já inclui `sqlite3`, `bash`, `jq`, `tmux` e `curl`. O agente pode encadear comandos no terminal via ferramenta `exec`:
    - Baixar e importar: `curl ... | jq ... | sqlite3 banco.db ".import ..."`
    - Backup a quente: `sqlite3 banco.db ".backup backup.db"`
    - Exportação: `sqlite3 -json banco.db "SELECT ..."`

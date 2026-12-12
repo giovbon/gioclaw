@@ -24,7 +24,7 @@ RUN make build GO_BUILD_TAGS=$(GO_BUILD_TAGS)
 # ============================================================
 FROM alpine:3.23
 
-RUN apk add --no-cache ca-certificates tzdata curl bash jq sqlite
+RUN apk add --no-cache ca-certificates tzdata curl bash jq sqlite tmux
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
