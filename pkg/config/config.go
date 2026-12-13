@@ -722,45 +722,6 @@ type NotifyToolsConfig struct {
 	DefaultTags []string     `json:"default_tags"      yaml:"-" env:"PICOCLAW_TOOLS_NOTIFY_DEFAULT_TAGS"`
 }
 
-// IMAPAccountConfig holds the IMAP settings used to read mail.
-type IMAPAccountConfig struct {
-	Host     string       `json:"host"     yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_IMAP_HOST"`
-	Port     int          `json:"port"     yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_IMAP_PORT"`
-	Username string       `json:"username" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_IMAP_USERNAME"`
-	Password SecureString `json:"password,omitzero" yaml:"password,omitempty" env:"PICOCLAW_TOOLS_EMAIL_IMAP_PASSWORD"`
-	TLS      bool         `json:"tls"      yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_IMAP_TLS"`
-	// StartTLS upgrades a plain connection (usually port 143).
-	StartTLS bool `json:"starttls" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_IMAP_STARTTLS"`
-}
-
-// SMTPAccountConfig holds the SMTP settings used to send mail.
-type SMTPAccountConfig struct {
-	Host     string       `json:"host"     yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_SMTP_HOST"`
-	Port     int          `json:"port"     yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_SMTP_PORT"`
-	Username string       `json:"username" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_SMTP_USERNAME"`
-	Password SecureString `json:"password,omitzero" yaml:"password,omitempty" env:"PICOCLAW_TOOLS_EMAIL_SMTP_PASSWORD"`
-	TLS      bool         `json:"tls"      yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_SMTP_TLS"`
-	// StartTLS upgrades a plain connection (usually port 587).
-	StartTLS bool `json:"starttls" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_SMTP_STARTTLS"`
-	// From is the sender address (defaults to Username).
-	From string `json:"from" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_SMTP_FROM"`
-}
-
-// EmailToolsConfig configures the `email` tool (IMAP read + SMTP send).
-type EmailToolsConfig struct {
-	ToolConfig `yaml:"-" envPrefix:"PICOCLAW_TOOLS_EMAIL_"`
-	IMAP       IMAPAccountConfig `json:"imap" yaml:"imap,omitempty"`
-	SMTP       SMTPAccountConfig `json:"smtp" yaml:"smtp,omitempty"`
-	// Mailbox is the default mailbox opened by list/read/search.
-	Mailbox string `json:"mailbox" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_MAILBOX"`
-	// MaxBodyBytes truncates message bodies returned to the model.
-	MaxBodyBytes int `json:"max_body_bytes" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_MAX_BODY_BYTES"`
-	// ReadOnly disables the send action.
-	ReadOnly bool `json:"read_only" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_READ_ONLY"`
-	// AllowedRecipients, when non-empty, restricts the send action.
-	AllowedRecipients []string `json:"allowed_recipients" yaml:"-" env:"PICOCLAW_TOOLS_EMAIL_ALLOWED_RECIPIENTS"`
-}
-
 type MessageToolsConfig struct {
 	ToolConfig `yaml:"-" envPrefix:"PICOCLAW_TOOLS_MESSAGE_"`
 
@@ -1001,7 +962,6 @@ type ToolsConfig struct {
 	MediaCleanup      MediaCleanupConfig `json:"media_cleanup"     yaml:"-"`
 	MCP               MCPConfig          `json:"mcp"               yaml:"-"`
 	Notify            NotifyToolsConfig  `json:"notify"            yaml:"notify,omitempty"`
-	Email             EmailToolsConfig   `json:"email"             yaml:"email,omitempty"`
 	AppendFile        ToolConfig         `json:"append_file"       yaml:"-"                                                       envPrefix:"PICOCLAW_TOOLS_APPEND_FILE_"`
 	EditFile          ToolConfig         `json:"edit_file"         yaml:"-"                                                       envPrefix:"PICOCLAW_TOOLS_EDIT_FILE_"`
 	FindSkills        ToolConfig         `json:"find_skills"       yaml:"-"                                                       envPrefix:"PICOCLAW_TOOLS_FIND_SKILLS_"`
@@ -1782,8 +1742,6 @@ func (t *ToolsConfig) IsToolEnabled(name string) bool {
 		return t.MCP.Enabled
 	case "notify":
 		return t.Notify.Enabled
-	case "email":
-		return t.Email.Enabled
 	case "youtube_transcript":
 		return t.YouTubeTranscript.Enabled
 	default:

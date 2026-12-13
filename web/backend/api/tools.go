@@ -142,12 +142,6 @@ var toolCatalog = []toolCatalogEntry{
 		ConfigKey:   "notify",
 	},
 	{
-		Name:        "email",
-		Description: "Read mail over IMAP and send mail over SMTP.",
-		Category:    "communication",
-		ConfigKey:   "email",
-	},
-	{
 		Name:        "send_file",
 		Description: "Send an outbound file or media attachment to the active chat.",
 		Category:    "communication",
@@ -333,8 +327,6 @@ func applyToolState(cfg *config.Config, toolName string, enabled bool) error {
 		cfg.Tools.Message.Enabled = enabled
 	case "notify":
 		cfg.Tools.Notify.Enabled = enabled
-	case "email":
-		cfg.Tools.Email.Enabled = enabled
 	case "send_file":
 		cfg.Tools.SendFile.Enabled = enabled
 	case "find_skills":

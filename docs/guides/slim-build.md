@@ -133,52 +133,6 @@ Variáveis de ambiente equivalentes: `PICOCLAW_TOOLS_NOTIFY_ENABLED`,
 `PICOCLAW_TOOLS_NOTIFY_URL`, `PICOCLAW_TOOLS_NOTIFY_TOPIC` e
 `PICOCLAW_TOOLS_NOTIFY_TOKEN`.
 
-### E-mail (IMAP + SMTP)
-
-A ferramenta `email` lê mensagens por IMAP e envia por SMTP. O acesso é sempre
-read-only na leitura (usa `EXAMINE`/`PEEK`, não marca como lido). Exemplo:
-
-```json
-"email": {
-  "enabled": true,
-  "imap": {
-    "host": "imap.example.com",
-    "port": 993,
-    "username": "bot@example.com",
-    "password": "sua-senha-ou-file://email.key",
-    "tls": true
-  },
-  "smtp": {
-    "host": "smtp.example.com",
-    "port": 587,
-    "username": "bot@example.com",
-    "password": "sua-senha-ou-file://email.key",
-    "starttls": true,
-    "from": "bot@example.com"
-  },
-  "mailbox": "INBOX",
-  "max_body_bytes": 32768,
-  "read_only": false,
-  "allowed_recipients": []
-}
-```
-
-Ações disponíveis:
-
-- `list` — mensagens recentes (uid, data, remetente, assunto, não lidas)
-- `search` — busca por texto, `from`, `subject` e `since` (`YYYY-MM-DD`)
-- `read` — corpo de uma mensagem por `uid`
-- `mailboxes` — lista pastas
-- `send` — envia texto puro (`to`, `cc`, `bcc`, `subject_send`, `body`)
-
-Notas de segurança:
-
-- O conteúdo de e-mails é marcado como dado não confiável no resultado da tool.
-- `read_only: true` desabilita o envio.
-- `allowed_recipients` restringe destinatários; deixe vazio para permitir todos.
-- Para anexos, use `send_file` ou o canal Telegram; a tool `email` envia apenas
-  corpo texto.
-
 ### MQTT e Ollama no host
 
 Dentro do container, use `host.docker.internal`:

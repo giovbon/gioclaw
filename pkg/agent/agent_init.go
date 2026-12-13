@@ -159,15 +159,6 @@ func registerSharedTools(
 			}
 		}
 
-		// IMAP read + SMTP send.
-		if cfg.Tools.IsToolEnabled("email") {
-			if cfg.Tools.Email.IMAP.Host == "" {
-				logger.WarnCF("agent", "email enabled but tools.email.imap.host is empty", nil)
-			} else {
-				agent.Tools.Register(tools.NewEmailTool(cfg.Tools.Email))
-			}
-		}
-
 		if cfg.Tools.IsToolEnabled("youtube_transcript") {
 			agent.Tools.Register(tools.NewYouTubeTranscriptTool(cfg.Tools.YouTubeTranscript))
 		}

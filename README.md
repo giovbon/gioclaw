@@ -9,7 +9,7 @@ roda neste servidor: **Telegram**, **MQTT** e o canal interno do launcher.
 - **Provedores:** Gemini nativo, OpenAI-compatible (OpenRouter, DeepSeek, Groq,
   Ollama, LiteLLM etc.) e os demais protocolos HTTP do upstream.
 - **Ferramentas:** arquivos, `exec`, `web_search`, `web_fetch`, `youtube_transcript`,
-  `cron`, `message`, `send_file`, `notify` (ntfy), `email` (IMAP/SMTP) e skills.
+  `cron`, `message`, `send_file`, `notify` (ntfy) e skills.
 - **Skills de conteúdo:** `web-extract` (artigos + legendas do YouTube, salvas em
   Markdown) e `notediscovery` (salva imports no `Inbox/Cloud` do PKM, write-only).
 - **Runtime Docker:** Alpine com `curl`, `bash`, `jq`, `tmux`, `ca-certificates`

@@ -624,13 +624,10 @@ func getSecretString(m map[string]any, key string) (string, bool) {
 }
 
 func applyConfigSecretsFromMap(cfg *config.Config, raw map[string]any) {
-	// Tools secrets (ntfy token, IMAP/SMTP passwords).
+	// Tools secrets (ntfy token).
 	if tools, hasTools := asMapField(raw, "tools"); hasTools {
 		if notify, ok := asMapField(tools, "notify"); ok {
 			applySecureStringsToStruct(reflect.ValueOf(&cfg.Tools.Notify).Elem(), notify)
-		}
-		if email, ok := asMapField(tools, "email"); ok {
-			applySecureStringsToStruct(reflect.ValueOf(&cfg.Tools.Email).Elem(), email)
 		}
 	}
 
