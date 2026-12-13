@@ -298,6 +298,10 @@ func resolveWebSearchToolSupport(cfg *config.Config) (string, string) {
 	if !cfg.Tools.IsToolEnabled("web") {
 		return "disabled", ""
 	}
+	opts := picotools.WebSearchToolOptionsFromConfig(cfg)
+	if name, err := picotools.ResolveWebSearchProviderName(opts, ""); err != nil || name == "" {
+		return "blocked", "requires_web_search_provider"
+	}
 	return "enabled", ""
 }
 

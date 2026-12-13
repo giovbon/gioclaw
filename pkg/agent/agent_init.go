@@ -134,6 +134,11 @@ func registerSharedTools(
 				logger.ErrorCF("agent", "Failed to create web search tool", map[string]any{"error": err.Error()})
 			} else if searchTool != nil {
 				agent.Tools.Register(searchTool)
+			} else {
+				logger.WarnCF("agent", "web_search enabled but no web-search provider is ready; tool not registered",
+					map[string]any{
+						"provider": cfg.Tools.Web.Provider,
+					})
 			}
 		}
 		if cfg.Tools.IsToolEnabled("web_fetch") {

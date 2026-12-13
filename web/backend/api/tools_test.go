@@ -183,11 +183,10 @@ func TestHandleListTools_ReportsWebSearchEnabledWhenToolIsOn(t *testing.T) {
 				t.Fatalf("LoadConfig() error = %v", err)
 			}
 			cfg.Tools.Web.PreferNative = tt.preferNative
-			cfg.Tools.Web.Provider = "brave"
+			cfg.Tools.Web.Provider = "duckduckgo"
 			cfg.Tools.Web.Sogou.Enabled = false
-			cfg.Tools.Web.DuckDuckGo.Enabled = false
-			cfg.Tools.Web.Brave.Enabled = true
-			cfg.Tools.Web.Brave.SetAPIKeys(nil)
+			cfg.Tools.Web.DuckDuckGo.Enabled = true
+			cfg.Tools.Web.Brave.Enabled = false
 			if err := config.SaveConfig(configPath, cfg); err != nil {
 				t.Fatalf("SaveConfig() error = %v", err)
 			}
@@ -222,6 +221,60 @@ func TestHandleListTools_ReportsWebSearchEnabledWhenToolIsOn(t *testing.T) {
 			t.Fatal("expected web_search in response")
 		})
 	}
+}
+
+func TestHandleListTools_ReportsWebSearchBlockedWithoutReadyProvider(t *testing.T) {
+	configPath, cleanup := setupOAuthTestEnv(t)
+	defer cleanup()
+
+	cfg, err := config.LoadConfig(configPath)
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	cfg.Tools.Web.Enabled = true
+	cfg.Tools.Web.Provider = "duckduckgo"
+	cfg.Tools.Web.Sogou.Enabled = false
+	cfg.Tools.Web.DuckDuckGo.Enabled = false
+	cfg.Tools.Web.Brave.Enabled = false
+	cfg.Tools.Web.Tavily.Enabled = false
+	cfg.Tools.Web.Kagi.Enabled = false
+	cfg.Tools.Web.Gemini.Enabled = false
+	cfg.Tools.Web.Perplexity.Enabled = false
+	cfg.Tools.Web.SearXNG.Enabled = false
+	cfg.Tools.Web.GLMSearch.Enabled = false
+	cfg.Tools.Web.BaiduSearch.Enabled = false
+	if err := config.SaveConfig(configPath, cfg); err != nil {
+		t.Fatalf("SaveConfig() error = %v", err)
+	}
+
+	h := NewHandler(configPath)
+	mux := http.NewServeMux()
+	h.RegisterRoutes(mux)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/tools", nil)
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d, body=%s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+
+	var resp toolSupportResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("Unmarshal() error = %v", err)
+	}
+
+	for _, tool := range resp.Tools {
+		if tool.Name != "web_search" {
+			continue
+		}
+		if tool.Status != "blocked" || tool.ReasonCode != "requires_web_search_provider" {
+			t.Fatalf("web_search = %#v, want blocked with requires_web_search_provider", tool)
+		}
+		return
+	}
+
+	t.Fatal("expected web_search in response")
 }
 
 func TestHandleGetWebSearchConfig(t *testing.T) {
