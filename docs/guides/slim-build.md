@@ -157,10 +157,10 @@ Duas skills novas acompanham o workspace:
   `workspace/extracts/YYYY-MM-DD-slug.md` e resumido no chat; o transcript bruto
   não é despejado na conversa.
 - **`notediscovery`**: **write-only**. Salva imports do agente como Markdown em
-  `cloud-inbox/`, que é um bind mount para `noteclaw/data/Inbox/Cloud`. A skill
-  não lê, não busca, não move e não apaga notas existentes. O picoclaw **não**
-  recebe a URL nem a API key do noteclaw; a chave fica apenas no serviço
-  `noteclaw`.
+  `cloud-inbox/`, que é um bind mount para `noteclaw/data/Inbox/Cloud`, e copia
+  PDFs/imagens recebidos no chat para `cloud-inbox/_attachments/`. A skill não
+  lê, não busca, não move e não apaga notas existentes. O picoclaw **não** recebe
+  a URL nem a API key do noteclaw; a chave fica apenas no serviço `noteclaw`.
 
 No compose, o serviço `picoclaw` precisa de um volume assim:
 
@@ -169,8 +169,10 @@ volumes:
   - ./noteclaw/data/Inbox/Cloud:/root/.picoclaw/workspace/cloud-inbox
 ```
 
-O agente grava `cloud-inbox/YYYY-MM-DD-slug.md`; o NoteDiscovery indexa o
-arquivo. Depois o usuário revisa e organiza a nota na interface do NoteDiscovery.
+O agente grava `cloud-inbox/YYYY-MM-DD-slug.md` e, para PDFs e imagens,
+`cloud-inbox/_attachments/<arquivo>` com o embed `![[<arquivo>]]` na nota; o
+NoteDiscovery indexa os arquivos. Depois o usuário revisa e organiza a nota na
+interface do NoteDiscovery.
 
 > **Write-only de verdade:** sem a API key e sem o volume do vault inteiro, o
 > agente não consegue ler as notas existentes. O conteúdo que ele salva continua

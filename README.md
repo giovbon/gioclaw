@@ -11,7 +11,8 @@ roda neste servidor: **Telegram**, **MQTT** e o canal interno do launcher.
 - **Ferramentas:** arquivos, `exec`, `web_search`, `web_fetch`, `youtube_transcript`,
   `cron`, `message`, `send_file`, `notify` (ntfy) e skills.
 - **Skills de conteúdo:** `web-extract` (artigos + legendas do YouTube, salvas em
-  Markdown) e `notediscovery` (salva imports no `Inbox/Cloud` do PKM, write-only).
+  Markdown) e `notediscovery` (salva imports, PDFs e imagens no `Inbox/Cloud` do
+  PKM, write-only).
 - **Runtime Docker:** Alpine com `curl`, `bash`, `jq`, `tmux`, `ca-certificates`
   e `tzdata`.
 - **Interface web:** launcher em `http://localhost:18800`; o mesmo container
