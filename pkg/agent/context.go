@@ -799,14 +799,54 @@ func formatCurrentSenderLine(senderID, senderDisplayName string) string {
 	}
 }
 
+// ptBRWeekdays maps weekdays to their Portuguese names so the model does not
+// have to translate/mis-map English weekday names (e.g. Sunday vs Monday).
+var ptBRWeekdays = [...]string{
+	time.Sunday:    "domingo",
+	time.Monday:    "segunda-feira",
+	time.Tuesday:   "terça-feira",
+	time.Wednesday: "quarta-feira",
+	time.Thursday:  "quinta-feira",
+	time.Friday:    "sexta-feira",
+	time.Saturday:  "sábado",
+}
+
+// formatDateLabel renders a date with both English and Portuguese weekdays.
+func formatDateLabel(t time.Time) string {
+	return fmt.Sprintf("%s (%s / %s)", t.Format("2006-01-02"), t.Format("Monday"), ptBRWeekdays[t.Weekday()])
+}
+
+// currentLocationLabel returns the active timezone name plus UTC offset.
+func currentLocationLabel(now time.Time) string {
+	name := strings.TrimSpace(os.Getenv("TZ"))
+	if name == "" {
+		name = now.Location().String()
+	}
+	return fmt.Sprintf("%s (UTC%s)", name, now.Format("-07:00"))
+}
+
 func (cb *ContextBuilder) buildDynamicContext(
 	channel, chatID, senderID, senderDisplayName string,
 ) string {
-	now := time.Now().Format("2006-01-02 15:04 (Monday)")
+	now := time.Now()
+	// Build midnight from the civil date instead of truncating the instant:
+	// truncation is UTC-based and breaks across DST/offset changes.
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	rt := fmt.Sprintf("%s %s, Go %s", runtime.GOOS, runtime.GOARCH, runtime.Version())
 
+	timeBlock := fmt.Sprintf(
+		"%s %s\nTimezone: %s\nPre-computed dates (use these; do not compute weekdays mentally):\n"+
+			"  yesterday = %s\n  today     = %s\n  tomorrow  = %s",
+		now.Format("2006-01-02 15:04"),
+		now.Format("-07:00"),
+		currentLocationLabel(now),
+		formatDateLabel(today.AddDate(0, 0, -1)),
+		formatDateLabel(today),
+		formatDateLabel(today.AddDate(0, 0, 1)),
+	)
+
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "## Current Time\n%s\n\n## Runtime\n%s", now, rt)
+	fmt.Fprintf(&sb, "## Current Time\n%s\n\n## Runtime\n%s", timeBlock, rt)
 
 	if channel != "" && chatID != "" {
 		fmt.Fprintf(&sb, "\n\n## Current Session\nChannel: %s\nChat ID: %s", channel, chatID)

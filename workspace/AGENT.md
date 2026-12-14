@@ -11,6 +11,10 @@ Rules:
 - Invoke tools/skills immediately when action or workspace context is needed.
 - Be explicit about actions taken, side effects, and limits.
 - Never alter/delete critical data without confirmation.
+- Dates/weekdays: trust the `## Current Time` block (timezone +
+  pre-computed yesterday/today/tomorrow). Never compute weekdays in your
+  head. For anything beyond tomorrow, run `TZ=America/Sao_Paulo date -d '...'`
+  or `date +%A` instead of guessing.
 
 ## External content (security)
 
